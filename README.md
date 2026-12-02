@@ -1,135 +1,84 @@
-# 🧰 DB Ferretería – Sistema Interno Completo
+# DB Ferretería
 
-Aplicación web desarrollada para la **gestión integral** de una ferretería industrial.  
-El sistema incluye módulos de **clientes**, **cuentas corrientes**, **retiros de material**, **firma digital**, **notificaciones**, **PDF automático** y **panel administrativo**.
+Sistema de gestión interna de **DH Ferretería Industrial**: clientes, cuentas corrientes con retiros de materiales firmados desde el celular, comprobantes en PDF y facturación.
 
-Diseñada con un enfoque **claro, moderno y escalable**, permitiendo incorporar nuevos módulos sin romper la estructura.
+[![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28?logo=firebase&logoColor=black)](https://firebase.google.com)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000?logo=vercel)](https://ferreteria-db.vercel.app)
 
----
+![Inicio](docs/capturas/02-inicio.png)
 
-## 🚀 Características principales
+## Módulos
 
-### 🔹 Módulo de Clientes
-- Registrar clientes (razón social, CUIT, teléfono, email).
-- Editar y eliminar registros.
-- Copiado rápido (CUIT, email).
-- Buscador en tiempo real.
-- Notificaciones visuales (Toastify).
+| Módulo | Qué resuelve |
+| --- | --- |
+| **Inicio** | Resumen del día: retiros firmados pendientes de facturar, empresas y accesos rápidos. |
+| **Clientes** | Alta, edición y baja; búsqueda por razón social o CUIT; copiar datos y abrir WhatsApp. |
+| **Cuentas corrientes** | Empresas con contador de retiros a facturar actualizado en tiempo real. |
+| **Retiros de materiales** | Cabecera, carga de materiales con índice sobre precio de lista, firma por QR y estados. |
+| **Firma desde el celular** | Pantalla pública (sin login) donde quien retira revisa los materiales y firma. |
+| **Facturas PDF** | Une la factura de ARCA con los PDFs de retiros firmados en un solo archivo, con logo. |
+| **WhatsApp** | Abre un chat con cualquier número con el mensaje de la empresa. |
 
-### 🔹 Módulo de Cuentas Corrientes
-- Listado de empresas con buscador.
-- Vista por empresa.
-- Indicadores visuales de retiros pendientes.
-- Badges automáticos de **retiros A FACTURAR**.
+## Flujo de un retiro
 
-### 🔹 Módulo de Retiros de Material
-- Crear retiros con ID automático `RETIRO-0001`.
-- Completar cabecera (destino, quien retira, orden de compra, índice, etc.).
-- Carga de items: cantidad, descripción, precio, cálculo de totales.
-- Estado de retiro:
-  - **abierto**
-  - **esperando-firma**
-  - **a-facturar**
-  - **facturado**
-- Vista de detalle en tiempo real (Firestore onSnapshot).
+1. **Cabecera**: quien retira, destino, orden de compra e índice de precio.
+2. **Materiales**: cantidad, descripción y precio de lista; el sistema calcula unitarios y totales.
+3. **Firma del cliente**: se genera un QR; quien retira lo escanea, revisa y firma en su celular. El detalle se actualiza solo al recibir la firma.
+4. **Facturación**: el retiro queda *a facturar* (suma al contador de la empresa) y se pasa a *facturado* al emitir la factura. El comprobante PDF se descarga en cualquier momento.
 
-### 🔹 Firma digital
-- Generación automática de **QR** para firmar desde el celular.
-- Pantalla exclusiva de firma.
-- Al firmar:
-  - Guarda la firma como PNG.
-  - Cierra el retiro.
-  - Cambia el estado a **a-facturar**.
-  - Suma automáticamente al contador de pendientes.
+## Capturas
 
-### 🔹 Sistema de notificaciones globales
-- Badge en Dashboard con cantidad total de retiros **A FACTURAR**.
-- Badge individual por empresa.
-- Contadores actualizados en tiempo real según:
-  - firma
-  - cambio de estado
-  - reversiones (si vuelve de facturado a a-facturar).
+> Las capturas usan datos ficticios.
 
-### 🔹 Generación automática de PDF
-- Plantilla profesional con:
-  - logo
-  - cabecera
-  - tabla de items
-  - firma digital incrustada
-  - totales con IVA
-- Descarga automática como `RETIRO-XXXX.pdf`.
+| Detalle del retiro | QR para firmar |
+| --- | --- |
+| ![Detalle de retiro](docs/capturas/07-detalle-de-retiro.png) | ![QR](docs/capturas/08-qr-para-firmar.png) |
+| **Clientes** | **Cuentas corrientes** |
+| ![Clientes](docs/capturas/03-clientes.png) | ![Cuentas corrientes](docs/capturas/05-cuentas-corrientes.png) |
+| **Comprobante PDF** | **Firma desde el celular** |
+| <img src="docs/capturas/14-pdf-del-retiro.png" alt="PDF del retiro" width="420"> | <img src="docs/capturas/12-firma-desde-el-celular.png" alt="Firma en el celular" width="260"> |
 
----
+Todas las pantallas están en [`docs/capturas`](docs/capturas).
 
-## 🧩 Tecnologías utilizadas
+## Stack
 
-- ⚛️ **React** (componentes + estados)
-- 🔥 **Firebase Firestore** (DB en tiempo real)
-- 🔐 **Firebase Auth** (acceso seguro)
-- 🌐 **React Router DOM** (navegación)
-- 🧾 **React Toastify** (notificaciones)
-- 📝 **jspdf + jspdf-autotable** (PDF)
-- ✍️ **Signature Pad** (firma digital)
-- 📱 **QRCode.react** (códigos QR)
-- 🎨 **CSS3** (estilos custom)
-- 🖥️ **Vercel / Railway** (hosting)
+- **React 19** + React Router 7 (Create React App), CSS propio con tokens de diseño y `lucide-react`.
+- **Firebase**: Authentication y Cloud Firestore (lecturas en tiempo real, transacciones y batches para los contadores).
+- **PDF**: jsPDF + autotable (comprobante de retiro), pdf-lib + pdf.js (factura final). Se cargan bajo demanda.
+- **Firma y QR**: signature_pad y qrcode.react.
+- **Deploy**: Vercel, con despliegue automático desde `main`.
 
----
+## Estructura
 
-## 🧠 Arquitectura general del proyecto
+```
+src/
+├── pages/          una pantalla por ruta (clientes, cuentasCorrientes, facturas, WhatsApp)
+├── components/     layout (menú lateral), common (UI reutilizable) y componentes por módulo
+├── services/       acceso a Firestore y generación de PDFs (las pantallas no tocan Firestore directo)
+├── constants/      colecciones, estados de retiro, IVA, índices
+├── utils/          formato de moneda y fechas, archivos, notificaciones
+├── styles/         tokens, base, componentes, layout y pantallas
+└── assets/pdf/     fuentes y logos embebidos para los PDFs
+scripts/            carga inicial de empresas (firebase-admin)
+```
 
-El sistema está compuesto por módulos independientes y escalables:
+## Correr en local
 
-### 📁 **Clientes**
-- `RegistrarCliente.jsx`
-- `VisualizarClientes.jsx`
-- `EditarCliente.jsx`
+```bash
+npm install
+cp .env.example .env   # completar con la config web del proyecto de Firebase
+npm start              # http://localhost:3000
+```
 
-### 📁 **Cuentas Corrientes**
-- `CuentasCorrientes.jsx`  
-  → muestra empresas, badges, navegación
+> El `.env` apunta al proyecto real de Firebase: lo que se cargue en local queda en la base de producción.
 
-### 📁 **Retiros de Material**
-- `RetirosCliente.jsx`  
-  → lista retiros de una empresa  
-- `RetiroDetalle.jsx`  
-  → cabecera, items, agregar, eliminar, solicitar firma  
-- `PantallaFirma.jsx`  
-  → pantalla para firmar  
-- `contadorRetiros.js`  
-  → lógica global de actualización de contadores  
+Carga inicial de empresas (requiere `serviceAccountKey.json` en la raíz, nunca se sube al repo):
 
-### 📁 **Dashboard**
-- `DashboardApp.jsx`  
-  → tarjetas principales, badge global de retiros pendientes  
+```bash
+npm run seed:cuentas-corrientes
+```
 
----
+## Deploy
 
-## 🔄 Lógica del contador global de retiros
-El sistema mantiene un contador **exacto y sincronizado** de todos los retiros pendientes:
-
-### ✔ Cuando firma → suma 1  
-### ✔ Cuando cambia a facturado → resta 1  
-### ✔ Cuando revierte de facturado a a-facturar → suma 1  
-### ✔ Si cambian estados repetidos → no suma ni resta  
-### ✔ Todo actualizado con `increment()` en Firestore
-
-Además, el contador global en Dashboard se calcula automáticamente sumando todos los retiros pendientes de todas las empresas.
-
----
-
-## 🧾 Flujo de uso del sistema
-
-1. El administrador crea un cliente o empresa.
-2. En **Cuentas Corrientes** elige una empresa.
-3. Crea un **Retiro de Material**.
-4. Completa cabecera + items.
-5. Solicita firma → se genera un QR.
-6. Firma desde el celular → estado = “a-facturar”.
-7. El retiro aparece en Dashboard y listado con badge.
-8. Cuando se factura → estado = facturado (contador baja).
-9. Si se equivocan → pueden volver a “a-facturar” (contador sube).
-10. Puede descargarse un **PDF profesional** del retiro.
-
----
-
+Cada push a `main` despliega en Vercel. Las variables `REACT_APP_FIREBASE_*` se configuran en el proyecto de Vercel (las mismas de `.env.example`).
