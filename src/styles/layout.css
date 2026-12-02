@@ -1,0 +1,328 @@
+/* ==========================================================================
+   Layout: menú lateral + contenido
+   ========================================================================== */
+
+.shell {
+    display: grid;
+    grid-template-columns: var(--ancho-sidebar) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+/* ---------- Menú lateral ---------- */
+.sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 22px 16px 16px;
+    background: rgba(6, 10, 19, 0.72);
+    border-right: 1px solid var(--borde);
+    backdrop-filter: var(--desenfoque);
+    -webkit-backdrop-filter: var(--desenfoque);
+}
+
+.sidebar__marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 22px;
+}
+
+.sidebar__logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 14px rgba(30, 155, 224, 0.35));
+}
+
+.sidebar__nombre {
+    font-stretch: var(--ancho-titulo);
+    font-weight: 700;
+    font-size: var(--texto-md);
+    line-height: 1.1;
+}
+
+.sidebar__bajada {
+    font-size: var(--texto-xs);
+    color: var(--texto-3);
+}
+
+.sidebar__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.nav-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.nav-grupo__titulo {
+    padding: 0 12px 6px;
+    font-size: var(--texto-xs);
+    font-weight: 500;
+    color: var(--texto-3);
+}
+
+.nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: var(--radio-control);
+    color: var(--texto-2);
+    font-weight: 500;
+    transition: background var(--transicion), color var(--transicion);
+}
+
+.nav-link:hover {
+    color: var(--texto);
+    background: var(--superficie);
+}
+
+.nav-link--activo {
+    color: var(--texto);
+    background: linear-gradient(90deg, rgba(30, 155, 224, 0.2), rgba(30, 155, 224, 0.06));
+    box-shadow: inset 0 0 0 1px rgba(30, 155, 224, 0.22);
+}
+
+.nav-link--activo::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--acento);
+    box-shadow: 0 0 12px var(--acento);
+}
+
+.nav-link--activo svg {
+    color: var(--acento);
+}
+
+.nav-link .badge {
+    margin-left: auto;
+}
+
+.sidebar__pie {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-card);
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 11px;
+    background: linear-gradient(140deg, #27a6ec, #1b4f9a);
+    color: #fff;
+    font-weight: 700;
+    font-size: var(--texto-sm);
+    text-transform: uppercase;
+}
+
+.sidebar__usuario {
+    min-width: 0;
+    flex: 1;
+}
+
+.sidebar__usuario-nombre {
+    font-size: var(--texto-sm);
+    font-weight: 600;
+}
+
+.sidebar__usuario-mail {
+    overflow: hidden;
+    font-size: var(--texto-xs);
+    color: var(--texto-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Barra superior (solo celular) ---------- */
+.topbar {
+    display: none;
+}
+
+.sidebar-fondo {
+    display: none;
+}
+
+/* ---------- Contenido ---------- */
+.contenido {
+    width: 100%;
+    max-width: var(--ancho-contenido);
+    padding: 32px 40px 48px;
+}
+
+.pagina {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.pagina-cabecera {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+}
+
+.pagina-cabecera__textos {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pagina-cabecera__volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin-bottom: 4px;
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+    font-weight: 500;
+    transition: color var(--transicion);
+}
+
+.pagina-cabecera__volver:hover {
+    color: var(--acento);
+}
+
+.pagina-cabecera__titulo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: var(--texto-xl);
+}
+
+.pagina-cabecera__descripcion {
+    color: var(--texto-2);
+}
+
+.pagina-cabecera__acciones {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.buscador {
+    width: 280px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+    .contenido {
+        padding: 28px 24px 40px;
+    }
+}
+
+@media (max-width: 960px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(300px, 86vw);
+        transform: translateX(-102%);
+        transition: transform 240ms cubic-bezier(0.2, 0.7, 0.3, 1);
+        background: rgba(8, 13, 24, 0.97);
+    }
+
+    .sidebar--abierta {
+        transform: translateX(0);
+        box-shadow: var(--sombra-flotante);
+    }
+
+    .nav-link--activo::before {
+        display: none;
+    }
+
+    .sidebar-fondo {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        display: block;
+        background: rgba(2, 5, 12, 0.6);
+        backdrop-filter: blur(3px);
+        animation: aparecer 160ms ease-out;
+    }
+
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 60px;
+        padding: 0 16px;
+        background: rgba(6, 10, 19, 0.82);
+        border-bottom: 1px solid var(--borde);
+        backdrop-filter: var(--desenfoque);
+        -webkit-backdrop-filter: var(--desenfoque);
+    }
+
+    .topbar__logo {
+        width: 30px;
+        height: 30px;
+        object-fit: contain;
+    }
+
+    .topbar__nombre {
+        font-stretch: var(--ancho-titulo);
+        font-weight: 700;
+    }
+
+    .topbar .badge {
+        margin-left: auto;
+    }
+
+    .contenido {
+        padding: 24px 16px 40px;
+    }
+}
+
+@media (max-width: 640px) {
+    .pagina-cabecera {
+        align-items: stretch;
+    }
+
+    .pagina-cabecera__acciones,
+    .buscador {
+        width: 100%;
+    }
+
+    .pagina-cabecera__acciones > .btn {
+        flex: 1;
+    }
+
+    .pagina-cabecera__titulo {
+        font-size: var(--texto-lg);
+    }
+}

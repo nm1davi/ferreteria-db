@@ -1,0 +1,120 @@
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--fuente);
+    font-size: var(--texto-base);
+    line-height: 1.5;
+    color: var(--texto);
+    background-color: var(--bg);
+    background-image:
+        radial-gradient(1100px 560px at 88% -12%, rgba(30, 155, 224, 0.16), transparent 62%),
+        radial-gradient(900px 520px at -12% 112%, rgba(76, 92, 220, 0.11), transparent 60%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+}
+
+h1,
+h2,
+h3 {
+    font-stretch: var(--ancho-titulo);
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img,
+svg {
+    display: block;
+}
+
+/* Números de dinero y cantidades alineados en columnas */
+.numero {
+    font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+
+::selection {
+    background: var(--acento-brillo);
+}
+
+/* Scrollbars discretas */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(150, 180, 235, 0.22) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(150, 180, 235, 0.2);
+    border-radius: 8px;
+}
+
+.solo-lectores {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

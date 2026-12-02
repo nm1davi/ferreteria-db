@@ -1,70 +1,59 @@
+// Arma la "factura final": página 1 de la factura de ARCA (rasterizada) + logo
+// + todos los PDFs de retiros anexados. Se carga bajo demanda (import dinámico).
 import { PDFDocument } from "pdf-lib";
 import { pdfFirstPageToPngDataUrl } from "./pdfRasterize";
-import { logoImage } from "../js/logo";
+import { logoImage } from "../assets/pdf/logoFactura";
+
+const TAMANIO_A4 = [595.28, 841.89]; // en puntos
+
+// Posición del logo sobre la factura (arriba a la izquierda)
+const LOGO = {
+    ancho: 241,
+    alto: 50,
+    margenIzquierdo: 20.1,
+    margenSuperior: 47.66,
+};
 
 function dataUrlToUint8Array(dataUrl) {
-    const base64 = dataUrl.split(",")[1];
-    const binary = atob(base64);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+    const binario = atob(dataUrl.split(",")[1]);
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
     return bytes;
 }
 
-export async function generarFacturaFinal({ facturaFile, retiroFiles }) {
+export async function generarFacturaFinal({ facturaFile, retiroFiles = [] }) {
     if (!facturaFile) throw new Error("Falta seleccionar la factura.");
-    if (!retiroFiles) retiroFiles = [];
 
-    // 1) Rasterizar página 1 de ARCA a PNG (evita blanco)
-    const facturaPngDataUrl = await pdfFirstPageToPngDataUrl(facturaFile, 2);
-    const facturaPngBytes = dataUrlToUint8Array(facturaPngDataUrl);
+    // 1) Rasterizar la página 1 de la factura a PNG (evita que salga en blanco)
+    const facturaPng = dataUrlToUint8Array(await pdfFirstPageToPngDataUrl(facturaFile, 2));
 
-    // 2) Crear PDF final
-    const outPdf = await PDFDocument.create();
+    // 2) Crear el PDF final con la factura ocupando toda la hoja
+    const pdfFinal = await PDFDocument.create();
+    const pagina = pdfFinal.addPage(TAMANIO_A4);
+    const { width, height } = pagina.getSize();
 
-    // A4 en puntos
-    const A4 = [595.28, 841.89];
-    const page = outPdf.addPage(A4);
-    const { width, height } = page.getSize();
+    const imagenFactura = await pdfFinal.embedPng(facturaPng);
+    pagina.drawImage(imagenFactura, { x: 0, y: 0, width, height });
 
-    // 3) Insertar imagen de la factura ocupando toda la hoja
-    const facturaImg = await outPdf.embedPng(facturaPngBytes);
-    page.drawImage(facturaImg, {
-        x: 0,
-        y: 0,
-        width,
-        height,
+    // 3) Logo arriba a la izquierda
+    const imagenLogo = await pdfFinal.embedPng(dataUrlToUint8Array(logoImage));
+    pagina.drawImage(imagenLogo, {
+        x: LOGO.margenIzquierdo,
+        y: height - LOGO.margenSuperior - LOGO.alto,
+        width: LOGO.ancho,
+        height: LOGO.alto,
     });
 
-    // 4) Insertar LOGO arriba-izquierda
-    // logoImage debe ser data:image/png;base64,...
-    const logoBytes = dataUrlToUint8Array(logoImage);
-    const logoImg = await outPdf.embedPng(logoBytes);
-
-    // Ajustes finos (los cambiás hasta que quede perfecto)
-    const logoWidth = 241;   // tamaño
-    const logoHeight = 50;
-    const marginLeft = 20.1;  // separación del borde
-    const marginTop = 47.66;
-
-    page.drawImage(logoImg, {
-        x: marginLeft,
-        y: height - marginTop - logoHeight, // arriba-izquierda
-        width: logoWidth,
-        height: logoHeight,
-    });
-
-    // 5) Merge retiros
+    // 4) Anexar todas las páginas de cada retiro
     for (const retiroFile of retiroFiles) {
-        const retiroBytes = await retiroFile.arrayBuffer();
-        const retiroPdf = await PDFDocument.load(retiroBytes, { ignoreEncryption: true });
-
-        const indices = retiroPdf.getPages().map((_, idx) => idx);
-        const pages = await outPdf.copyPages(retiroPdf, indices);
-        pages.forEach((p) => outPdf.addPage(p));
+        const retiroPdf = await PDFDocument.load(await retiroFile.arrayBuffer(), {
+            ignoreEncryption: true,
+        });
+        const paginas = await pdfFinal.copyPages(retiroPdf, retiroPdf.getPageIndices());
+        paginas.forEach((p) => pdfFinal.addPage(p));
     }
 
-    // 6) Exportar
-    const finalBytes = await outPdf.save();
-    return new Blob([finalBytes], { type: "application/pdf" });
+    // 5) Exportar
+    const bytesFinales = await pdfFinal.save();
+    return new Blob([bytesFinales], { type: "application/pdf" });
 }

@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Tokens de diseño — DB Ferretería
+   Fondo azul noche, paneles de vidrio y el azul de la marca DH como acento.
+   ========================================================================== */
+
+:root {
+    /* Fondo y superficies */
+    --bg: #070b14;
+    --bg-elevado: #0c1322;
+    --bg-control: rgba(3, 7, 15, 0.55);
+    --superficie: rgba(140, 170, 225, 0.055);
+    --superficie-fuerte: rgba(140, 170, 225, 0.085);
+    --superficie-hover: rgba(140, 170, 225, 0.12);
+    --borde: rgba(150, 180, 235, 0.11);
+    --borde-fuerte: rgba(150, 180, 235, 0.22);
+
+    /* Texto */
+    --texto: #e7edf7;
+    --texto-2: #9aa8bf;
+    --texto-3: #6e7b94;
+
+    /* Marca */
+    --acento: #1e9be0;
+    --acento-marca: #137caa;
+    --acento-suave: rgba(30, 155, 224, 0.14);
+    --acento-brillo: rgba(30, 155, 224, 0.4);
+
+    /* Estados */
+    --ambar: #f0b44c;
+    --ambar-suave: rgba(240, 180, 76, 0.14);
+    --verde: #3cc48e;
+    --verde-suave: rgba(60, 196, 142, 0.14);
+    --violeta: #9a8af7;
+    --violeta-suave: rgba(154, 138, 247, 0.15);
+    --rojo: #f06a7c;
+    --rojo-suave: rgba(240, 106, 124, 0.14);
+
+    /* Tipografía (Archivo: una sola familia, el ancho marca la jerarquía) */
+    --fuente: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ancho-titulo: 118%;
+    --texto-xs: 0.75rem;
+    --texto-sm: 0.8125rem;
+    --texto-base: 0.9375rem;
+    --texto-md: 1.0625rem;
+    --texto-lg: 1.375rem;
+    --texto-xl: 1.75rem;
+    --texto-2xl: 2.375rem;
+
+    /* Forma */
+    --radio-panel: 20px;
+    --radio-card: 14px;
+    --radio-control: 10px;
+    --radio-pill: 999px;
+
+    --sombra-panel: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 48px -28px rgba(0, 0, 0, 0.7);
+    --sombra-flotante: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+    --desenfoque: blur(18px) saturate(140%);
+
+    /* Layout */
+    --ancho-sidebar: 264px;
+    --ancho-contenido: 1360px;
+    --transicion: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
