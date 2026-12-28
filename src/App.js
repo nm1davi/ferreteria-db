@@ -21,6 +21,7 @@ import GenerarFacturas from "./pages/GenerarFacturas";
 import EnvioDeMensaje from "./pages/EnvioDeMensaje";
 import CuentasCorrientes from "./pages/cuentasCorrientes/CuentasCorrientes";
 import RetirosCliente from "./pages/cuentasCorrientes/RetirosCliente";
+import TrazabilidadPedidos from "./pages/pedidos/TrazabilidadPedidos";
 
 // Pantallas con librerías pesadas (QR, firma digital): se descargan solo al entrar
 const RetiroDetalle = lazy(() => import("./pages/cuentasCorrientes/RetiroDetalle"));
@@ -40,6 +41,7 @@ const RUTAS_PROTEGIDAS = [
     { path: "/cuentas-corrientes", Pantalla: CuentasCorrientes, conLoader: true },
     { path: "/cuentas-corrientes/:empresaId", Pantalla: RetirosCliente, conLoader: true },
     { path: "/cuentas-corrientes/:empresaId/:retiroId", Pantalla: RetiroDetalle, conLoader: false },
+    { path: "/trazabilidad-pedidos", Pantalla: TrazabilidadPedidos, conLoader: false },
 ];
 
 function App() {

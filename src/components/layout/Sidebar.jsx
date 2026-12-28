@@ -1,7 +1,8 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { FileStack, LayoutDashboard, LogOut, MessageCircle, UserPlus, Users, Wallet } from "lucide-react";
+import { FileStack, LayoutDashboard, LogOut, MessageCircle, Truck, UserPlus, Users, Wallet } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import { logoutUser } from "../../services/authService";
+import IndicadorSeguimiento from "../pedidos/IndicadorSeguimiento";
 
 const GRUPOS_MENU = [
     {
@@ -19,6 +20,7 @@ const GRUPOS_MENU = [
         titulo: "Operaciones",
         enlaces: [
             { to: "/cuentas-corrientes", texto: "Cuentas corrientes", Icono: Wallet, conContador: true },
+            { to: "/trazabilidad-pedidos", texto: "Trazabilidad de pedidos", Icono: Truck, Indicador: IndicadorSeguimiento },
             { to: "/generar-facturas", texto: "Facturas PDF", Icono: FileStack },
             { to: "/enviar-mensaje", texto: "WhatsApp", Icono: MessageCircle },
         ],
@@ -50,7 +52,7 @@ const Sidebar = ({ abierta, retirosAFacturar }) => {
                 {GRUPOS_MENU.map(({ titulo, enlaces }) => (
                     <div className="nav-grupo" key={titulo}>
                         <p className="nav-grupo__titulo">{titulo}</p>
-                        {enlaces.map(({ to, texto, Icono, conContador }) => (
+                        {enlaces.map(({ to, texto, Icono, conContador, Indicador }) => (
                             <NavLink key={to} to={to} className={claseEnlace} end={to !== "/cuentas-corrientes"}>
                                 <Icono size={18} />
                                 {texto}
@@ -59,6 +61,7 @@ const Sidebar = ({ abierta, retirosAFacturar }) => {
                                         {retirosAFacturar}
                                     </span>
                                 )}
+                                {Indicador && <Indicador />}
                             </NavLink>
                         ))}
                     </div>

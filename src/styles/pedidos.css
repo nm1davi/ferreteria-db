@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Trazabilidad de pedidos
+   ========================================================================== */
+
+/* Indicador rojo (menú y filtro) */
+.badge--alerta {
+    padding: 0 6px;
+    background: #d63a50;
+    color: #fff;
+}
+
+/* El nombre ocupa dos líneas en el menú: el ícono y el círculo no se achican */
+.nav-link[href="/trazabilidad-pedidos"] {
+    line-height: 1.2;
+}
+
+.nav-link[href="/trazabilidad-pedidos"] > * {
+    flex-shrink: 0;
+}
+
+/* Estados */
+.chip--pedido-pendiente {
+    color: #7cbcff;
+    background: var(--acento-suave);
+    border-color: rgba(30, 155, 224, 0.25);
+}
+
+.chip--pedido-requiere-seguimiento {
+    color: var(--rojo);
+    background: var(--rojo-suave);
+    border-color: rgba(240, 106, 124, 0.3);
+}
+
+.chip--pedido-recibido {
+    color: var(--verde);
+    background: var(--verde-suave);
+    border-color: rgba(60, 196, 142, 0.25);
+}
+
+.tabla tbody tr.pedido--recibido,
+.tabla tbody tr.pedido--recibido:hover {
+    background: rgba(60, 196, 142, 0.08);
+}
+
+.pedido__llegada {
+    height: 36px;
+    padding: 0 12px;
+    font-size: var(--texto-sm);
+    white-space: nowrap;
+}
+
+/* Filtro por estado */
+.filtro-pedidos {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.filtro-pedidos .segmentado__opcion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Formularios dentro del modal */
+.pedido-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+.pedido-form .modal__acciones {
+    margin-top: 8px;
+}
+
+.pedido-form .input[type="date"] {
+    color-scheme: dark;
+}
+
+.pedido-form__select {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radio-control);
+    font-size: var(--texto-base);
+}
+
+.pedido-form__enlace {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: var(--texto-sm);
+}
+
+@media (max-width: 640px) {
+    .tabla-pedidos th,
+    .tabla-pedidos td {
+        padding: 12px 10px;
+    }
+
+    .pedido__llegada {
+        width: 40px;
+        padding: 0;
+    }
+
+    .pedido__llegada-texto {
+        display: none;
+    }
+}
+
+/* En pantallas angostas las acciones quedan siempre a la vista al deslizar la tabla */
+@media (max-width: 960px) {
+    .tabla-pedidos th:last-child,
+    .tabla-pedidos td:last-child {
+        position: sticky;
+        right: 0;
+        background: var(--bg-elevado);
+    }
+
+    .tabla-pedidos th:last-child {
+        z-index: 2;
+    }
+
+    .tabla-pedidos .pedido--recibido td:last-child {
+        background: #10211f;
+    }
+}
