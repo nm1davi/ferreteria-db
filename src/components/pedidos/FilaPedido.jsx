@@ -1,11 +1,11 @@
 import { memo } from "react";
-import { PackageCheck, Pencil } from "lucide-react";
+import { PackageCheck, Pencil, Trash2 } from "lucide-react";
 import ChipEstadoPedido from "./ChipEstadoPedido";
 import { formatearFechaIso } from "../../utils/diasHabiles";
 import { ESTADO_PEDIDO } from "../../constants/pedidos";
 
 /** Una fila de la tabla de pedidos. */
-const FilaPedido = ({ pedido, onRegistrarLlegada, onEditar }) => {
+const FilaPedido = ({ pedido, onRegistrarLlegada, onEditar, onEliminar }) => {
     const { proveedorNombre, fechaSalida, fechaLlegada, estado } = pedido;
     const recibido = estado === ESTADO_PEDIDO.RECIBIDO;
 
@@ -41,6 +41,15 @@ const FilaPedido = ({ pedido, onRegistrarLlegada, onEditar }) => {
                         aria-label={`Editar pedido de ${proveedorNombre}`}
                     >
                         <Pencil size={17} />
+                    </button>
+                    <button
+                        type="button"
+                        className="btn-icono btn-icono--peligro"
+                        onClick={() => onEliminar(pedido)}
+                        title="Eliminar pedido"
+                        aria-label={`Eliminar pedido de ${proveedorNombre}`}
+                    >
+                        <Trash2 size={17} />
                     </button>
                 </div>
             </td>

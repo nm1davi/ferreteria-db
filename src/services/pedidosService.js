@@ -1,6 +1,7 @@
 import {
     addDoc,
     collection,
+    deleteDoc,
     doc,
     onSnapshot,
     query,
@@ -92,3 +93,5 @@ export const crearPedido = ({ proveedorId, proveedorNombre, fechaSalida }) =>
     });
 
 export const actualizarPedido = (id, cambios) => updateDoc(pedidoRef(id), cambios);
+
+export const eliminarPedido = (id) => deleteDoc(pedidoRef(id));

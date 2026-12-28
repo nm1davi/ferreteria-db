@@ -5,6 +5,7 @@ import Buscador from "../../components/common/Buscador";
 import EstadoVacio from "../../components/common/EstadoVacio";
 import Loader from "../../components/common/Loader";
 import FilaPedido from "../../components/pedidos/FilaPedido";
+import ModalEliminar from "../../components/pedidos/ModalEliminar";
 import ModalLlegada from "../../components/pedidos/ModalLlegada";
 import ModalPedido from "../../components/pedidos/ModalPedido";
 import { suscribirPedidos, suscribirProveedores } from "../../services/pedidosService";
@@ -30,7 +31,7 @@ const TrazabilidadPedidos = () => {
     const [proveedores, setProveedores] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [filtro, setFiltro] = useState(TODOS);
-    // Ventana abierta: { tipo: "nuevo" | "editar" | "llegada", pedido? } | null
+    // Ventana abierta: { tipo: "nuevo" | "editar" | "llegada" | "eliminar", pedido? } | null
     const [ventana, setVentana] = useState(null);
 
     useEffect(
@@ -66,6 +67,7 @@ const TrazabilidadPedidos = () => {
 
     const registrarLlegada = useCallback((pedido) => setVentana({ tipo: "llegada", pedido }), []);
     const editar = useCallback((pedido) => setVentana({ tipo: "editar", pedido }), []);
+    const eliminar = useCallback((pedido) => setVentana({ tipo: "eliminar", pedido }), []);
     const cerrar = () => setVentana(null);
 
     const total = conEstado.length;
@@ -138,6 +140,7 @@ const TrazabilidadPedidos = () => {
                                 pedido={pedido}
                                 onRegistrarLlegada={registrarLlegada}
                                 onEditar={editar}
+                                onEliminar={eliminar}
                             />
                         ))}
                     </tbody>
@@ -176,6 +179,7 @@ const TrazabilidadPedidos = () => {
             <section className="panel">{renderContenido()}</section>
 
             {ventana?.tipo === "llegada" && <ModalLlegada pedido={ventana.pedido} hoy={hoy} onCerrar={cerrar} />}
+            {ventana?.tipo === "eliminar" && <ModalEliminar pedido={ventana.pedido} onCerrar={cerrar} />}
             {(ventana?.tipo === "nuevo" || ventana?.tipo === "editar") && (
                 <ModalPedido pedido={ventana.pedido} proveedores={proveedores} hoy={hoy} onCerrar={cerrar} />
             )}
