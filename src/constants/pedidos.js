@@ -20,7 +20,7 @@ export const ETIQUETA_ESTADO_PEDIDO = Object.freeze({
 });
 
 // Días hábiles desde la salida (día cero) a partir de los cuales hay que consultar al proveedor
-export const DIAS_HABILES_PARA_SEGUIMIENTO = 4;
+export const DIAS_HABILES_PARA_SEGUIMIENTO = 7;
 
 export const ZONA_HORARIA = "America/Argentina/Mendoza";
 

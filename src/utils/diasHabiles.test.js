@@ -47,10 +47,13 @@ describe("días hábiles", () => {
 });
 
 describe("estado del pedido", () => {
-    test("pasa a requerir seguimiento al cumplirse el cuarto día hábil", () => {
+    test("pasa a requerir seguimiento al cumplirse el séptimo día hábil", () => {
         expect(estado("2026-09-07", "2026-09-07")).toBe(ESTADO_PEDIDO.PENDIENTE);
-        expect(estado("2026-09-07", "2026-09-10")).toBe(ESTADO_PEDIDO.PENDIENTE);
-        expect(estado("2026-09-07", "2026-09-11")).toBe(ESTADO_PEDIDO.REQUIERE_SEGUIMIENTO);
+        expect(estado("2026-09-07", "2026-09-14")).toBe(ESTADO_PEDIDO.PENDIENTE); // sexto: no cuenta el domingo 13
+        expect(estado("2026-09-07", "2026-09-15")).toBe(ESTADO_PEDIDO.REQUIERE_SEGUIMIENTO);
+        // jue 24/12: no cuentan el vie 25 y el vie 1 (feriados) ni los domingos 27 y 3
+        expect(estado("2026-12-24", "2027-01-02")).toBe(ESTADO_PEDIDO.PENDIENTE);
+        expect(estado("2026-12-24", "2027-01-04")).toBe(ESTADO_PEDIDO.REQUIERE_SEGUIMIENTO);
         expect(estado("2026-09-07", "2026-10-30")).toBe(ESTADO_PEDIDO.REQUIERE_SEGUIMIENTO);
     });
 
