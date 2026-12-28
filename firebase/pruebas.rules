@@ -1,0 +1,24 @@
+// Reglas FICTICIAS, solo para los emuladores. No son las de producción ni deben publicarse.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{documento=**} {
+      allow read, write: if request.auth.token.email == 'prueba@ferreteria.test';
+    }
+
+    // Firma sin sesión del retiro ficticio
+    match /CUENTAS-CORRIENTES/EMPRESA_DE_PRUEBA {
+      allow update: if soloCambia(['retirosAFacturar']);
+
+      match /retiros/{retiroId} {
+        allow get: if resource.data.estado == 'esperando-firma';
+        allow update: if resource.data.estado == 'esperando-firma'
+          && soloCambia(['firma', 'estado', 'fechaCierre']);
+      }
+    }
+
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+  }
+}

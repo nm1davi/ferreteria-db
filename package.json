@@ -26,6 +26,9 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "pruebas": "npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ferreteria-db --ui \"node scripts/pruebas/sembrar.js && npm start\"",
+    "pruebas:verificar": "npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ferreteria-db \"node scripts/pruebas/sembrar.js && node scripts/pruebas/verificar.js\"",
+    "prebuild": "node scripts/verificarEntorno.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",

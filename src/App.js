@@ -9,6 +9,7 @@ import "./styles/componentes.css";
 import "./styles/layout.css";
 import "./styles/paginas.css";
 
+import IndicadorEntorno from "./components/common/IndicadorEntorno";
 import PrivateRoute from "./components/common/PrivateRoute";
 import RouteWrapper from "./components/common/RouteWrapper";
 import AppLayout from "./components/layout/AppLayout";
@@ -47,6 +48,7 @@ const RUTAS_PROTEGIDAS = [
 function App() {
     return (
         <>
+            <IndicadorEntorno />
             <Suspense fallback={null}>
                 <Routes>
                     {/* Login */}
