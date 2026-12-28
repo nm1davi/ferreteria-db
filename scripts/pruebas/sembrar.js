@@ -10,6 +10,16 @@ const CLIENTES = [
     ["Taller de Muestra", 20000000030, 3, "taller@ejemplo.test"],
 ];
 
+const haceDias = (dias) => new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10);
+
+// Trazabilidad: [proveedor, fecha de salida, fecha de llegada]
+const PROVEEDORES = ["DISTRIBUIDORA INVENTADA", "PROVEEDOR DE MUESTRA", "TORNILLOS FICTICIOS"];
+const PEDIDOS = [
+    ["PROVEEDOR DE MUESTRA", haceDias(1), null], // pendiente
+    ["TORNILLOS FICTICIOS", haceDias(40), null], // requiere seguimiento
+    ["DISTRIBUIDORA INVENTADA", haceDias(30), haceDias(20)], // recibido
+];
+
 // Retiro esperando firma, para probar el QR
 const RETIRO = {
     estado: "esperando-firma",
@@ -68,6 +78,19 @@ async function sembrar() {
         fechaCreacion: FieldValue.serverTimestamp(),
     });
     lote.set(empresa.collection("retiros").doc("RETIRO-0001"), RETIRO);
+
+    PROVEEDORES.forEach((nombre) =>
+        lote.set(db.doc(`PROVEEDORES/${nombre}`), { nombre, fechaCreacion: FieldValue.serverTimestamp() })
+    );
+    PEDIDOS.forEach(([proveedor, fechaSalida, fechaLlegada], i) =>
+        lote.set(db.doc(`PEDIDOS-PROVEEDORES/pedido-ficticio-${i + 1}`), {
+            proveedorId: proveedor,
+            proveedorNombre: proveedor,
+            fechaSalida,
+            fechaLlegada,
+            fechaCreacion: FieldValue.serverTimestamp(),
+        })
+    );
     await lote.commit();
 
     console.log(`Datos ficticios listos. Usuario: ${USUARIO.email} · Contraseña: ${USUARIO.password}`);

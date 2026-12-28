@@ -18,7 +18,8 @@ npm run pruebas
 Abre la app en http://localhost:3000 y el panel de los emuladores en http://127.0.0.1:4000.
 Usuario ficticio: `prueba@ferreteria.test`, contraseña `solo-emulador` (existe solo en el emulador).
 
-Los datos se crean de cero en cada arranque y se pierden al cerrar. Incluyen un retiro que espera firma.
+Los datos se crean de cero en cada arranque y se pierden al cerrar. Incluyen un retiro que espera firma y
+pedidos de Trazabilidad en cada estado.
 El QR local solo abre en la misma computadora; para probarlo con un celular se usa el entorno de Pruebas.
 
 Comprobaciones automáticas:
@@ -40,8 +41,8 @@ npm test -- --watchAll=false   # reglas de aislamiento
 4. **El QR sigue al entorno.** Solo en producción apunta a la app real; en el resto apunta a esa misma versión.
 5. **Los scripts de `scripts/pruebas/` solo aceptan emuladores locales.**
 
-> `npm run seed:cuentas-corrientes` es anterior a este entorno y **escribe en la base real** si existe
-> `serviceAccountKey.json`. No usarlo para pruebas.
+> `scripts/seedCuentasCorrientes.js` y `scripts/seedProveedores.js` **escriben en la base real** si existe
+> `serviceAccountKey.json`. No usarlos para pruebas.
 
 ## Configurar Pruebas en la nube
 

@@ -5,6 +5,7 @@ const { connectAuthEmulator, getAuth, signInWithEmailAndPassword } = require("fi
 const {
     collection,
     connectFirestoreEmulator,
+    deleteDoc,
     doc,
     getDoc,
     getDocs,
@@ -78,6 +79,21 @@ const RETIRO = `${EMPRESA}/retiros/RETIRO-0001`;
     await comprobar("Sin sesión no se escriben clientes", () =>
         rechazado(setDoc(doc(externo.db, "CLIENTES/Intruso"), { a: 1 }))
     );
+    await comprobar("Trazabilidad: guarda, actualiza y elimina un pedido", async () => {
+        const pedido = doc(interno.db, "PEDIDOS-PROVEEDORES/pedido-de-verificacion");
+        await setDoc(pedido, { proveedorNombre: "PROVEEDOR DE MUESTRA", fechaSalida: "2026-01-05", fechaLlegada: null });
+        await updateDoc(pedido, { fechaLlegada: "2026-01-09" });
+        exigir((await getDoc(pedido)).data().fechaLlegada === "2026-01-09", "no se registró la llegada");
+        await deleteDoc(pedido);
+        exigir(!(await getDoc(pedido)).exists(), "no se eliminó");
+    });
+    await comprobar("Sin sesión no se leen proveedores", () =>
+        rechazado(getDocs(collection(externo.db, "PROVEEDORES")))
+    );
+    await comprobar("Sin sesión no se leen ni escriben pedidos de Trazabilidad", async () => {
+        await rechazado(getDocs(collection(externo.db, "PEDIDOS-PROVEEDORES")));
+        await rechazado(setDoc(doc(externo.db, "PEDIDOS-PROVEEDORES/intruso"), { a: 1 }));
+    });
     await comprobar("Sin sesión no se listan retiros", () =>
         rechazado(getDocs(collection(externo.db, `${EMPRESA}/retiros`)))
     );

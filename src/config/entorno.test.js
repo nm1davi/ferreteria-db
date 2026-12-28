@@ -63,7 +63,7 @@ test("el QR usa la dirección del entorno", () => {
 });
 
 test("reconoce solo los proyectos marcados como de pruebas", () => {
-    expect(["dh-pruebas", "dh-ferreteria-pruebas-a1b2c"].every(esProyectoDePruebas)).toBe(true);
+    expect(["dh-pruebas", "dh-ferreteria-pruebas", "dh-ferreteria-pruebas-a1b2c"].every(esProyectoDePruebas)).toBe(true);
     expect(["proyecto-real", "pruebas", "dh-pruebas.otro", "", undefined].some(esProyectoDePruebas)).toBe(false);
 });
 
