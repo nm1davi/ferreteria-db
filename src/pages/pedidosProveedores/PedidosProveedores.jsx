@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CircleAlert, FileUp } from "lucide-react";
 import CabeceraPagina from "../../components/common/CabeceraPagina";
 import EstadoVacio from "../../components/common/EstadoVacio";
 import Loader from "../../components/common/Loader";
 import BuscadorProductos from "../../components/pedidosProveedores/BuscadorProductos";
 import Faltantes from "../../components/pedidosProveedores/Faltantes";
+import Ordenes from "../../components/pedidosProveedores/Ordenes";
+import PedidoAbierto from "../../components/pedidosProveedores/PedidoAbierto";
 import RevisionLista from "../../components/pedidosProveedores/RevisionLista";
 import TarjetaCatalogo from "../../components/pedidosProveedores/TarjetaCatalogo";
 import { PROVEEDORES_CON_CATALOGO } from "../../constants/catalogos";
 import { obtenerProductos, suscribirCatalogos } from "../../services/catalogosService";
+import { suscribirCondiciones } from "../../services/condicionesService";
+import { notificarError } from "../../utils/notificaciones";
 import { contar } from "../../utils/preciosLista";
 import "../../styles/pedidosProveedores.css";
 
-const VISTA = { BUSCAR: "buscar", LISTAS: "listas", FALTANTES: "faltantes" };
+const VISTA = { PEDIDOS: "pedidos", BUSCAR: "buscar", LISTAS: "listas", FALTANTES: "faltantes" };
 const VISTAS = [
+    { valor: VISTA.PEDIDOS, texto: "Pedidos" },
     { valor: VISTA.BUSCAR, texto: "Buscar productos" },
     { valor: VISTA.LISTAS, texto: "Listas de precios" },
     { valor: VISTA.FALTANTES, texto: "Faltantes" },
@@ -27,7 +33,9 @@ const CATALOGOS = PROVEEDOR.catalogos.map(({ id, marca }) => ({
 }));
 
 const PedidosProveedores = () => {
-    const [vista, setVista] = useState(VISTA.BUSCAR);
+    const [vista, setVista] = useState(VISTA.PEDIDOS);
+    const [parametros, setParametros] = useSearchParams(); // ?pedido=AAAA-NNNN: al recargar sigue abierto
+    const [condiciones, setCondiciones] = useState(null); // proveedorId → condiciones; null = cargando
     const [enUso, setEnUso] = useState(null); // catalogoId → lista en uso; null = cargando
     const [cargados, setCargados] = useState(null); // catálogos con sus productos; null = cargando
     const [fallo, setFallo] = useState(false);
@@ -44,6 +52,15 @@ const PedidosProveedores = () => {
             alFallar
         );
     }, []);
+
+    useEffect(
+        () =>
+            suscribirCondiciones(setCondiciones, (error) => {
+                console.error("Error al cargar las condiciones comerciales:", error);
+                notificarError("Error al cargar las condiciones comerciales 😕");
+            }),
+        []
+    );
 
     useEffect(() => {
         if (!enUso) return;
@@ -115,12 +132,31 @@ const PedidosProveedores = () => {
                         key={catalogo.catalogoId}
                         catalogo={catalogo}
                         enUso={enUso[catalogo.catalogoId]}
+                        condiciones={condiciones?.[PROVEEDOR.id]}
                         onLeida={setRevision}
                     />
                 ))}
             </div>
         );
     };
+
+    const ordenId = parametros.get("pedido");
+    if (ordenId) {
+        return (
+            <div className="pagina">
+                <PedidoAbierto
+                    key={ordenId}
+                    ordenId={ordenId}
+                    catalogos={cargados}
+                    condiciones={condiciones}
+                    onVolver={() => {
+                        setVista(VISTA.PEDIDOS);
+                        setParametros({});
+                    }}
+                />
+            </div>
+        );
+    }
 
     return (
         <div className="pagina">
@@ -143,6 +179,9 @@ const PedidosProveedores = () => {
                 ))}
             </div>
 
+            {vista === VISTA.PEDIDOS && (
+                <Ordenes condiciones={condiciones ?? {}} onAbrir={(id) => setParametros({ pedido: id })} />
+            )}
             {vista === VISTA.BUSCAR && renderBuscar()}
             {vista === VISTA.LISTAS && renderListas()}
             {vista === VISTA.FALTANTES && <Faltantes catalogos={cargados} />}

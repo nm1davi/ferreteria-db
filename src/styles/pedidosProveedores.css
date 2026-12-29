@@ -419,22 +419,392 @@
 }
 
 /* ---------- Secciones del módulo ---------- */
-.secciones {
-    max-width: 100%;
-    overflow-x: auto;
-}
-
 .secciones .segmentado__opcion {
-    flex: none;
     white-space: nowrap;
 }
 
-@media (max-width: 400px) {
+@media (max-width: 560px) {
     .secciones {
-        gap: 2px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-self: stretch;
+    }
+}
+
+/* ---------- Formularios en ventanas ---------- */
+.modal:has(.faltante-form) {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+}
+
+.linea-form__campos,
+.condiciones__presupuesto {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.condiciones__presupuesto {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.condiciones__presupuesto legend {
+    margin-bottom: 8px;
+}
+
+.linea-form__quitar {
+    color: var(--rojo);
+}
+
+/* ---------- Pedidos ---------- */
+.ordenes__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ordenes {
+    display: grid;
+    gap: 10px;
+}
+
+.orden {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 16px 20px;
+    color: var(--texto);
+    text-align: left;
+    cursor: pointer;
+}
+
+.orden:hover {
+    background: var(--superficie-hover);
+}
+
+.orden small {
+    display: block;
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.orden__total {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Los enviados van en amarillo, como en la planilla */
+.chip--enviado {
+    color: #1a1700;
+    background: #ffe600;
+}
+
+.pedido__volver {
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.aviso-accion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Izquierda: buscar o faltantes. Derecha: el pedido. Cada panel se desplaza por separado. */
+.pedido-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    align-items: start;
+    gap: 12px 16px;
+}
+
+.pedido-columnas--enviado {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.pedido-pestanias {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.pedido-carga,
+.pedido-lineas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: max(440px, calc(100dvh - 330px));
+    padding: 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pedido-columnas--enviado .pedido-lineas {
+    max-height: none;
+}
+
+.anotar__producto {
+    position: relative;
+    touch-action: manipulation;
+}
+
+.anotar__producto--cargado {
+    background: var(--acento-suave);
+    border-color: var(--acento);
+}
+
+.anotar__cantidad {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    min-width: 26px;
+    padding: 1px 8px;
+    color: #04121c;
+    font-size: var(--texto-sm);
+    font-weight: 700;
+    text-align: center;
+    background: var(--acento);
+    border-radius: var(--radio-pill);
+}
+
+.lineas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.linea {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 8px;
+    border-top: 1px solid var(--borde);
+}
+
+.linea__datos {
+    grid-column: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.linea__editar {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+}
+
+.linea__datos small,
+.linea__datos p {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.linea__cantidad {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.linea__boton {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--texto);
+    background: var(--superficie-fuerte);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--radio-control);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.linea__boton:hover {
+    background: var(--superficie-hover);
+}
+
+.linea__boton--quitar {
+    color: var(--rojo);
+}
+
+.campo-numero {
+    width: 72px;
+    padding: 0 6px;
+    font-size: 1rem;
+    font-weight: 650;
+    text-align: center;
+}
+
+.linea__unidad {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.linea__importe {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.linea--sin-precio {
+    background: var(--ambar-suave);
+}
+
+.linea--sin-precio .linea__importe,
+.linea__aviso {
+    color: var(--ambar);
+}
+
+.pedido-columnas--enviado .linea,
+.pedido-columnas--enviado .linea small,
+.pedido-columnas--enviado .linea p,
+.pedido-columnas--enviado .linea__unidad,
+.pedido-columnas--enviado .linea__importe {
+    color: #1a1700;
+}
+
+.pedido-columnas--enviado .linea {
+    grid-template-columns: minmax(0, 1fr) auto minmax(96px, auto);
+    background: #ffe600;
+    border-color: #b9a700;
+}
+
+/* ---------- Resumen fijo ---------- */
+.valorizacion {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 24px;
+    padding: 12px 18px;
+    background: var(--bg-elevado);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--radio-card);
+    box-shadow: var(--sombra-flotante);
+    font-variant-numeric: tabular-nums;
+}
+
+.con-indicador-entorno .valorizacion {
+    bottom: 36px;
+}
+
+.valorizacion small {
+    display: block;
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.valorizacion__total strong {
+    font-size: var(--texto-lg);
+    line-height: 1.1;
+}
+
+.presupuesto {
+    flex: 1 1 200px;
+    max-width: 320px;
+}
+
+.presupuesto__barra {
+    position: relative;
+    height: 10px;
+    margin-top: 6px;
+    background: var(--superficie-hover);
+    border-radius: var(--radio-pill);
+}
+
+.presupuesto__rango {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #256b54;
+}
+
+.presupuesto__marca {
+    position: absolute;
+    top: -4px;
+    width: 4px;
+    height: 18px;
+    background: #fff;
+    border-radius: 3px;
+    transform: translateX(-2px);
+}
+
+.valorizacion .presupuesto--dentro small {
+    color: var(--verde);
+}
+
+.valorizacion .presupuesto--debajo small {
+    color: #7cbcff;
+}
+
+.valorizacion .presupuesto--encima small {
+    color: var(--ambar);
+}
+
+/* Con dos columnas el pedido siempre está a la vista: su pestaña sobra */
+@media (min-width: 721px) {
+    .pedido-pestanias [data-valor="pedido"] {
+        display: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .pedido-columnas {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .secciones .segmentado__opcion {
-        padding: 0 8px;
+    .pedido-pestanias {
+        display: grid;
+        justify-self: stretch;
+        grid-template-columns: repeat(3, auto);
+    }
+
+    .pedido-carga,
+    .pedido-lineas {
+        max-height: none;
+        padding: 14px;
+    }
+
+    .pedido-columnas[data-panel="pedido"] .pedido-carga,
+    .pedido-columnas:not([data-panel="pedido"], .pedido-columnas--enviado) .pedido-lineas {
+        display: none;
+    }
+
+    .valorizacion {
+        gap: 4px 16px;
+        padding: 8px 14px;
+    }
+
+    .valorizacion small {
+        font-size: var(--texto-xs);
+    }
+
+    .valorizacion__total strong {
+        font-size: var(--texto-md);
+    }
+
+    .valorizacion .campo-numero {
+        height: 36px;
+    }
+
+    .presupuesto {
+        flex: 0 1 auto;
+    }
+
+    .presupuesto__barra {
+        display: none;
     }
 }

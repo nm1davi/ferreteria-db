@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
-import Modal from "../common/Modal";
+import ModalPagina from "./ModalPagina";
 import { activarLista, eliminarLista, obtenerProductos, suscribirListas } from "../../services/catalogosService";
 import { leerListaPdf } from "../../services/lectorPdfService";
 import { formatearFechaIso } from "../../utils/diasHabiles";
@@ -8,7 +8,7 @@ import { contar } from "../../utils/preciosLista";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
 /** Lista en uso de una marca, sus listas anteriores y la carga de una nueva. */
-const TarjetaCatalogo = ({ catalogo, enUso, onLeida }) => {
+const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
     const { catalogoId, marca } = catalogo;
     const selector = useRef(null);
     const [listas, setListas] = useState([]);
@@ -76,8 +76,8 @@ const TarjetaCatalogo = ({ catalogo, enUso, onLeida }) => {
                             <strong>Lista N.º {enUso.numero}</strong>, vigente desde {formatearFechaIso(enUso.vigencia)}
                         </p>
                         <p className="familia__origen">
-                            {contar(enUso.cantidad, "producto", "productos")}, {enUso.sinPrecio} sin precio. Precios con
-                            IVA incluido.
+                            {contar(enUso.cantidad, "producto", "productos")}, {enUso.sinPrecio} sin precio.
+                            {condiciones && (condiciones.ivaIncluido ? " Precios con IVA incluido." : " Precios sin IVA.")}
                         </p>
                     </div>
                 ) : (
@@ -136,7 +136,7 @@ const TarjetaCatalogo = ({ catalogo, enUso, onLeida }) => {
             </div>
 
             {aEliminar && (
-                <Modal
+                <ModalPagina
                     icono={<Trash2 size={24} />}
                     tono="peligro"
                     titulo="¿Eliminar lista?"
@@ -162,7 +162,7 @@ const TarjetaCatalogo = ({ catalogo, enUso, onLeida }) => {
                         Se va a eliminar la lista N.º <strong>{aEliminar.numero}</strong> de {marca}. La lista en uso no
                         cambia.
                     </p>
-                </Modal>
+                </ModalPagina>
             )}
         </section>
     );

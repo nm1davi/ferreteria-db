@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import EstadoVacio from "../common/EstadoVacio";
-import Modal from "../common/Modal";
 import FormularioFaltante from "./FormularioFaltante";
+import ModalPagina from "./ModalPagina";
 import NombreFaltante from "./NombreFaltante";
 import { ESTADO_FALTANTE } from "../../constants/faltantes";
 import {
@@ -17,7 +17,7 @@ import { notificarError, notificarExito } from "../../utils/notificaciones";
 const ETIQUETA = { [ESTADO_FALTANTE.ATENDIDO]: "Atendido", [ESTADO_FALTANTE.DESCARTADO]: "Descartado" };
 
 const Faltante = ({ faltante, children }) => {
-    const { cantidad, observaciones, creadoPor, fechaCreacion, sinGuardar, estado, movimientos } = faltante;
+    const { cantidad, observaciones, creadoPor, fechaCreacion, sinGuardar, estado, movimientos, pedidoId } = faltante;
     const cierre = estado === ESTADO_FALTANTE.PENDIENTE ? null : movimientos.at(-1);
     return (
         <li className="faltante">
@@ -35,7 +35,9 @@ const Faltante = ({ faltante, children }) => {
                     </small>
                 )}
             </div>
-            <div className="faltante__acciones">{children}</div>
+            <div className="faltante__acciones">
+                {pedidoId && !cierre ? <span className="chip chip--abierto">En el pedido {pedidoId}</span> : children}
+            </div>
         </li>
     );
 };
@@ -149,7 +151,7 @@ const ListaFaltantes = ({ proveedor, pendientes }) => {
             <div className="panel__cuerpo">{renderLista()}</div>
 
             {ventana?.tipo === "editar" && (
-                <Modal icono={<Pencil size={24} />} titulo="Editar faltante" onCerrar={cerrar}>
+                <ModalPagina icono={<Pencil size={24} />} titulo="Editar faltante" onCerrar={cerrar}>
                     <FormularioFaltante
                         producto={ventana.faltante}
                         inicial={ventana.faltante}
@@ -159,11 +161,11 @@ const ListaFaltantes = ({ proveedor, pendientes }) => {
                         }
                         onCancelar={cerrar}
                     />
-                </Modal>
+                </ModalPagina>
             )}
 
             {ventana?.tipo === "descartar" && (
-                <Modal icono={<Trash2 size={24} />} tono="peligro" titulo="¿Descartar faltante?" onCerrar={cerrar}>
+                <ModalPagina icono={<Trash2 size={24} />} tono="peligro" titulo="¿Descartar faltante?" onCerrar={cerrar}>
                     <form
                         className="faltante-form"
                         onSubmit={(e) => {
@@ -192,7 +194,7 @@ const ListaFaltantes = ({ proveedor, pendientes }) => {
                             </button>
                         </div>
                     </form>
-                </Modal>
+                </ModalPagina>
             )}
         </section>
     );

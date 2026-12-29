@@ -1,0 +1,291 @@
+import {
+    arrayUnion,
+    collection,
+    deleteField,
+    doc,
+    increment,
+    limit,
+    onSnapshot,
+    orderBy,
+    query,
+    runTransaction,
+    serverTimestamp,
+    Timestamp,
+    updateDoc,
+} from "firebase/firestore";
+import { auth, db } from "../lib/firebase";
+import { COLECCION_FALTANTES, ESTADO_FALTANTE } from "../constants/faltantes";
+import {
+    COLECCION_CONDICIONES,
+    COLECCION_CONTADORES,
+    COLECCION_ORDENES,
+    CONDICIONES_INICIALES,
+    ESTADO_ORDEN,
+} from "../constants/ordenes";
+import { hoyArgentina } from "../utils/diasHabiles";
+import { redondearCantidad } from "../utils/valorizacion";
+
+const ordenesRef = () => collection(db, COLECCION_ORDENES);
+const ordenRef = (id) => doc(db, COLECCION_ORDENES, id);
+const faltanteRef = (id) => doc(db, COLECCION_FALTANTES, id);
+
+/** Error con un mensaje para mostrar tal cual */
+class ErrorDePedido extends Error {}
+export const mensajeDeError = (error, generico) => (error instanceof ErrorDePedido ? error.message : generico);
+
+const quienYCuando = () => ({ actualizadoPor: auth.currentUser.email, fechaActualizacion: serverTimestamp() });
+
+/**
+ * Las líneas se guardan por ID para que cada cambio toque solo su línea: así dos personas
+ * pueden completar el mismo pedido a la vez. En pantalla, primero la última agregada.
+ */
+const aLineas = (mapa) =>
+    Object.entries(mapa ?? {})
+        .map(([id, linea]) => ({ ...linea, id }))
+        // Sin descripción: alguien cambió la cantidad justo cuando otro la quitaba
+        .filter(({ descripcion, cantidad }) => descripcion && cantidad > 0)
+        .sort((a, b) => b.orden - a.orden);
+
+/** Un pedido enviado se muestra siempre con lo que quedó congelado al enviarlo. */
+function aOrden(d) {
+    const { lineas, condiciones, envio, ...datos } = d.data();
+    const enviado = datos.estado === ESTADO_ORDEN.ENVIADO;
+    return {
+        ...datos,
+        id: d.id,
+        envio,
+        lineas: aLineas(enviado ? envio.lineas : lineas),
+        condiciones: enviado ? envio.condiciones : condiciones,
+        sinGuardar: d.metadata.hasPendingWrites,
+    };
+}
+
+/** Escucha los últimos pedidos, del más nuevo al más viejo. */
+export const suscribirOrdenes = (cantidad, alCambiar, alFallar) =>
+    onSnapshot(
+        query(ordenesRef(), orderBy("numero", "desc"), limit(cantidad)),
+        (snap) => alCambiar(snap.docs.map(aOrden)),
+        alFallar
+    );
+
+/** Escucha un pedido; `null` si no existe. */
+export const suscribirOrden = (id, alCambiar, alFallar) =>
+    onSnapshot(
+        ordenRef(id),
+        { includeMetadataChanges: true }, // para mostrar cuándo quedó guardado
+        (d) => {
+            if (d.exists()) alCambiar(aOrden(d));
+            else if (!d.metadata.fromCache) alCambiar(null);
+        },
+        alFallar
+    );
+
+/** Crea el pedido con el número siguiente del año y las condiciones actuales del proveedor. */
+export const crearOrden = (proveedor) =>
+    runTransaction(db, async (transaccion) => {
+        const anio = hoyArgentina().slice(0, 4);
+        const contadorRef = doc(db, COLECCION_CONTADORES, anio);
+        const [contador, condiciones] = await Promise.all([
+            transaccion.get(contadorRef),
+            transaccion.get(doc(db, COLECCION_CONDICIONES, proveedor.id)),
+        ]);
+        const secuencia = (contador.data()?.ultimo ?? 0) + 1;
+        const numero = `${anio}-${String(secuencia).padStart(4, "0")}`;
+        // El número es el ID: aunque el contador fallara, nunca se pisa un pedido
+        if ((await transaccion.get(ordenRef(numero))).exists()) throw new Error(`El pedido ${numero} ya existe`);
+
+        const { descuento, ivaIncluido } = condiciones.data() ?? CONDICIONES_INICIALES;
+        transaccion.set(contadorRef, { ultimo: secuencia });
+        transaccion.set(ordenRef(numero), {
+            numero,
+            proveedorId: proveedor.id,
+            proveedorNombre: proveedor.nombre,
+            estado: ESTADO_ORDEN.EN_PREPARACION,
+            condiciones: { descuento, ivaIncluido },
+            lineas: {},
+            envio: null,
+            movimientos: [],
+            creadoPor: auth.currentUser.email,
+            fechaCreacion: serverTimestamp(),
+            ...quienYCuando(),
+        });
+        return numero;
+    });
+
+// ==============================
+// Líneas (guardado automático)
+// ==============================
+
+const idDeProducto = ({ catalogoId, codigo }) => `${catalogoId}_${codigo}`.replace(/\W/g, "_");
+const idNuevo = () => doc(ordenesRef()).id;
+
+/** { cantidad: 2 } → { "lineas.ID.cantidad": 2 } */
+const enLinea = (lineaId, campos) =>
+    Object.fromEntries(Object.entries(campos).map(([campo, valor]) => [`lineas.${lineaId}.${campo}`, valor]));
+
+const actualizar = (id, cambios) => updateDoc(ordenRef(id), { ...cambios, ...quienYCuando() });
+
+/** Datos del producto que quedan en la línea, con el precio de lista de ese momento */
+const datosDeProducto = ({ catalogoId, marca, codigo, familia, descripcion, precio }) => ({
+    catalogoId: catalogoId ?? null,
+    marca: marca ?? null,
+    codigo: codigo ?? null,
+    familia: familia ?? null,
+    descripcion,
+    precio: precio ?? null,
+});
+
+/** Un toque sobre un producto del catálogo: suma uno a su línea o la crea. */
+export function sumarProducto(orden, producto) {
+    const id = idDeProducto(producto);
+    if (orden.lineas.some((linea) => linea.id === id)) return cambiarCantidadEn(orden, id, 1);
+    return actualizar(
+        orden.id,
+        enLinea(id, {
+            ...datosDeProducto(producto),
+            cantidad: increment(1), // dos toques seguidos suman dos
+            unidad: "",
+            observaciones: "",
+            precioManual: false,
+            faltantes: [],
+            orden: Date.now(),
+        })
+    );
+}
+
+export const agregarAMano = (orden, { descripcion, ...datos }) =>
+    actualizar(
+        orden.id,
+        enLinea(idNuevo(), {
+            ...datosDeProducto({ descripcion }),
+            ...datos,
+            precioManual: datos.precio !== null,
+            faltantes: [],
+            orden: Date.now(),
+        })
+    );
+
+export const cambiarCantidadEn = (orden, lineaId, diferencia) =>
+    actualizar(orden.id, enLinea(lineaId, { cantidad: increment(diferencia) }));
+
+export const actualizarLinea = (orden, lineaId, campos) => actualizar(orden.id, enLinea(lineaId, campos));
+
+export const actualizarCondiciones = (orden, { descuento, ivaIncluido }) =>
+    actualizar(orden.id, { "condiciones.descuento": descuento, "condiciones.ivaIncluido": ivaIncluido });
+
+/** @param cambios [{ id, precio }] líneas cuyo precio de lista cambió */
+export const actualizarPrecios = (orden, cambios) =>
+    actualizar(orden.id, Object.assign({}, ...cambios.map(({ id, precio }) => enLinea(id, { precio }))));
+
+// ==============================
+// Faltantes y envío (requieren conexión: tocan más de un documento)
+// ==============================
+
+async function leerOrden(transaccion, id, estado) {
+    const snap = await transaccion.get(ordenRef(id));
+    if (snap.data()?.estado !== estado) throw new ErrorDePedido("El pedido cambió en otra pantalla. Revisalo");
+    return snap.data();
+}
+
+/** Pasa un faltante al pedido. Si el producto ya estaba con la misma unidad, suma la cantidad. */
+export const incorporarFaltante = (orden, faltante, producto, { cantidad, unidad, observaciones, precio }) =>
+    runTransaction(db, async (transaccion) => {
+        const { lineas } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const actual = (await transaccion.get(faltanteRef(faltante.id))).data();
+        if (actual?.estado !== ESTADO_FALTANTE.PENDIENTE || actual.pedidoId) {
+            throw new ErrorDePedido("Ese faltante ya fue incorporado o descartado");
+        }
+
+        const base = producto.codigo ? idDeProducto(producto) : `faltante_${faltante.id}`;
+        const existente = lineas[base];
+        const suma = existente?.descripcion && existente.unidad === unidad;
+        const cambios = suma
+            ? enLinea(base, {
+                  cantidad: redondearCantidad(existente.cantidad + cantidad),
+                  observaciones: [existente.observaciones, observaciones].filter(Boolean).join(" · "),
+                  faltantes: arrayUnion(faltante.id),
+              })
+            : enLinea(existente ? `${base}_${faltante.id}` : base, {
+                  ...datosDeProducto({ ...producto, precio }),
+                  cantidad,
+                  unidad,
+                  observaciones,
+                  precioManual: precio !== null && precio !== producto.precio,
+                  faltantes: [faltante.id],
+                  orden: Date.now(),
+              });
+
+        transaccion.update(ordenRef(orden.id), { ...cambios, ...quienYCuando() });
+        transaccion.update(faltanteRef(faltante.id), { pedidoId: orden.id });
+    });
+
+/** Lee los faltantes de este pedido; los que ya no le pertenecen se ignoran. */
+async function leerFaltantes(transaccion, ordenId, ids) {
+    const leidos = await Promise.all(ids.map((id) => transaccion.get(faltanteRef(id))));
+    return leidos.filter((snap) => snap.data()?.pedidoId === ordenId).map(({ ref }) => ref);
+}
+
+const faltantesDe = (mapa) => Object.values(mapa).flatMap(({ faltantes }) => faltantes ?? []);
+
+/** Quita una línea. Sus faltantes vuelven a estar disponibles. */
+export function quitarLinea(orden, linea) {
+    if (!linea.faltantes.length) return actualizar(orden.id, { [`lineas.${linea.id}`]: deleteField() });
+    return runTransaction(db, async (transaccion) => {
+        const { lineas } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const faltantes = await leerFaltantes(transaccion, orden.id, lineas[linea.id]?.faltantes ?? []);
+        transaccion.update(ordenRef(orden.id), { [`lineas.${linea.id}`]: deleteField(), ...quienYCuando() });
+        faltantes.forEach((ref) => transaccion.update(ref, { pedidoId: null }));
+    });
+}
+
+const movimiento = (estado, extra) => ({
+    estado,
+    usuario: auth.currentUser.email,
+    fecha: Timestamp.now(),
+    ...extra,
+});
+
+/** Confirma el envío: congela precios y condiciones, y da por atendidos los faltantes. */
+export const enviarOrden = (orden) =>
+    runTransaction(db, async (transaccion) => {
+        const { lineas, condiciones } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const validas = Object.fromEntries(aLineas(lineas).map(({ id, ...linea }) => [id, linea]));
+        if (!Object.keys(validas).length) throw new ErrorDePedido("El pedido no tiene productos");
+
+        const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(validas));
+        transaccion.update(ordenRef(orden.id), {
+            estado: ESTADO_ORDEN.ENVIADO,
+            envio: { lineas: validas, condiciones, fecha: Timestamp.now(), usuario: auth.currentUser.email },
+            movimientos: arrayUnion(movimiento(ESTADO_ORDEN.ENVIADO)),
+            ...quienYCuando(),
+        });
+        faltantes.forEach((ref) =>
+            transaccion.update(ref, {
+                estado: ESTADO_FALTANTE.ATENDIDO,
+                movimientos: arrayUnion(movimiento(ESTADO_FALTANTE.ATENDIDO, { motivo: `Pedido ${orden.numero}` })),
+            })
+        );
+    });
+
+/** Deshace un envío marcado por error: vuelve a preparación con los mismos precios y condiciones. */
+export const reabrirOrden = (orden) =>
+    runTransaction(db, async (transaccion) => {
+        const { envio } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.ENVIADO);
+        const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(envio.lineas));
+        transaccion.update(ordenRef(orden.id), {
+            estado: ESTADO_ORDEN.EN_PREPARACION,
+            lineas: envio.lineas,
+            condiciones: envio.condiciones,
+            envio: null,
+            movimientos: arrayUnion(movimiento(ESTADO_ORDEN.EN_PREPARACION)),
+            ...quienYCuando(),
+        });
+        faltantes.forEach((ref) =>
+            transaccion.update(ref, {
+                estado: ESTADO_FALTANTE.PENDIENTE,
+                movimientos: arrayUnion(
+                    movimiento(ESTADO_FALTANTE.PENDIENTE, { motivo: `Se reabrió el pedido ${orden.numero}` })
+                ),
+            })
+        );
+    });
