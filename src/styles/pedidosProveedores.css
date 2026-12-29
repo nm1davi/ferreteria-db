@@ -217,3 +217,224 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Faltantes ---------- */
+.selector-proveedor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.selector-proveedor .campo {
+    flex: 1 1 260px;
+    max-width: 440px;
+}
+
+.selector-proveedor__select {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radio-control);
+    font-size: 1rem;
+}
+
+.selector-proveedor__acciones {
+    display: flex;
+    gap: 8px;
+}
+
+.faltantes-columnas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    align-items: start;
+    gap: 20px;
+}
+
+.proveedores-pendientes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+}
+
+.proveedores-pendientes .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    color: var(--texto);
+    text-align: left;
+    cursor: pointer;
+}
+
+.proveedores-pendientes .panel:hover {
+    background: var(--superficie-hover);
+}
+
+.anotar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.anotar .buscador {
+    display: block;
+    width: 100%;
+    max-width: none;
+}
+
+/* Con menos de 16px, iPhone agranda la pantalla al escribir */
+.anotar .input,
+.faltante-form .input {
+    font-size: 1rem;
+}
+
+.anotar__manual {
+    justify-content: flex-start;
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+    text-align: left;
+    white-space: normal;
+}
+
+.anotar__manual svg {
+    flex: none;
+}
+
+.anotar__manual span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.anotar__medidas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.anotar__producto {
+    min-height: 56px;
+    color: var(--texto);
+    text-align: left;
+    cursor: pointer;
+}
+
+.anotar__producto:hover {
+    border-color: var(--acento);
+}
+
+.anotar__marca {
+    color: var(--ambar);
+    font-size: var(--texto-xs);
+    font-weight: 600;
+}
+
+.nombre-faltante {
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.nombre-faltante small,
+.faltante small {
+    display: block;
+    color: var(--texto-2);
+    font-size: var(--texto-xs);
+}
+
+.faltante-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: left;
+}
+
+.faltante-form__aviso {
+    display: flex;
+    gap: 8px;
+}
+
+.faltante-form__campos {
+    display: grid;
+    gap: 14px;
+}
+
+.faltante-form__acciones {
+    display: flex;
+    gap: 10px;
+}
+
+.faltante-form__acciones .btn {
+    flex: 1;
+}
+
+.modal .faltante-form {
+    margin-top: 16px;
+}
+
+.faltantes__cabecera {
+    flex-wrap: wrap;
+}
+
+.faltantes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.faltante {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--borde);
+}
+
+.faltante:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.faltante__datos {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.faltante__datos p {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.faltante__acciones {
+    display: flex;
+    flex: none;
+    gap: 4px;
+}
+
+.faltante__acciones .btn-icono {
+    width: 44px;
+    height: 44px;
+}
+
+/* ---------- Secciones del módulo ---------- */
+.secciones {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.secciones .segmentado__opcion {
+    flex: none;
+    white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+    .secciones {
+        gap: 2px;
+    }
+
+    .secciones .segmentado__opcion {
+        padding: 0 8px;
+    }
+}

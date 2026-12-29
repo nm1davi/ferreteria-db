@@ -99,6 +99,10 @@ const RETIRO = `${EMPRESA}/retiros/RETIRO-0001`;
         await rechazado(getDocs(collection(externo.db, "CATALOGOS-PROVEEDORES/X/listas/Y/partes")));
         await rechazado(setDoc(doc(externo.db, "CATALOGOS-PROVEEDORES/intruso"), { a: 1 }));
     });
+    await comprobar("Sin sesión no se leen ni escriben faltantes", async () => {
+        await rechazado(getDocs(collection(externo.db, "FALTANTES-PROVEEDORES")));
+        await rechazado(setDoc(doc(externo.db, "FALTANTES-PROVEEDORES/intruso"), { a: 1 }));
+    });
     await comprobar("Sin sesión no se listan retiros", () =>
         rechazado(getDocs(collection(externo.db, `${EMPRESA}/retiros`)))
     );

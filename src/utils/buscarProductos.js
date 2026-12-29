@@ -16,7 +16,7 @@ const raiz = (palabra) => {
     return /^[a-z]{4,}$/.test(palabra) ? palabra.replace(/(es|os|as|s|o|a|e)$/, "") : palabra;
 };
 
-const separar = (texto) => (normalizar(texto).match(PALABRAS) || []).map(raiz);
+export const separar = (texto) => (normalizar(texto).match(PALABRAS) || []).map(raiz);
 
 /** Las listas escriben 5 1/2" o 5-1/2": se indexan las dos formas */
 const indexar = (texto) => [...separar(texto), ...separar(texto.replace(FRACCION_SEPARADA, "$1-$2"))];
@@ -54,6 +54,7 @@ export function prepararIndice(catalogos) {
             if (!familias.has(clave)) {
                 familias.set(clave, {
                     clave,
+                    catalogoId,
                     marca,
                     familia: producto.familia,
                     pagina: producto.pagina,

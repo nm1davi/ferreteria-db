@@ -4,6 +4,7 @@ import CabeceraPagina from "../../components/common/CabeceraPagina";
 import EstadoVacio from "../../components/common/EstadoVacio";
 import Loader from "../../components/common/Loader";
 import BuscadorProductos from "../../components/pedidosProveedores/BuscadorProductos";
+import Faltantes from "../../components/pedidosProveedores/Faltantes";
 import RevisionLista from "../../components/pedidosProveedores/RevisionLista";
 import TarjetaCatalogo from "../../components/pedidosProveedores/TarjetaCatalogo";
 import { PROVEEDORES_CON_CATALOGO } from "../../constants/catalogos";
@@ -11,10 +12,11 @@ import { obtenerProductos, suscribirCatalogos } from "../../services/catalogosSe
 import { contar } from "../../utils/preciosLista";
 import "../../styles/pedidosProveedores.css";
 
-const VISTA = { BUSCAR: "buscar", LISTAS: "listas" };
+const VISTA = { BUSCAR: "buscar", LISTAS: "listas", FALTANTES: "faltantes" };
 const VISTAS = [
     { valor: VISTA.BUSCAR, texto: "Buscar productos" },
     { valor: VISTA.LISTAS, texto: "Listas de precios" },
+    { valor: VISTA.FALTANTES, texto: "Faltantes" },
 ];
 
 const PROVEEDOR = PROVEEDORES_CON_CATALOGO[0]; // piloto
@@ -127,7 +129,7 @@ const PedidosProveedores = () => {
                 descripcion={`${PROVEEDOR.nombre}${total ? `: ${contar(total, "producto", "productos")} en las listas en uso` : ""}`}
             />
 
-            <div className="segmentado" role="group" aria-label="Sección">
+            <div className="segmentado secciones" role="group" aria-label="Sección">
                 {VISTAS.map(({ valor, texto }) => (
                     <button
                         key={valor}
@@ -141,7 +143,9 @@ const PedidosProveedores = () => {
                 ))}
             </div>
 
-            {vista === VISTA.BUSCAR ? renderBuscar() : renderListas()}
+            {vista === VISTA.BUSCAR && renderBuscar()}
+            {vista === VISTA.LISTAS && renderListas()}
+            {vista === VISTA.FALTANTES && <Faltantes catalogos={cargados} />}
         </div>
     );
 };
