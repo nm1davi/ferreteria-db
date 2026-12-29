@@ -282,6 +282,14 @@ export function quitarLinea(orden, linea) {
     });
 }
 
+/** Completa el despacho de un pedido enviado que quedó sin ese dato. Si ya lo tiene, no se cambia. */
+export const completarDespacho = (orden, despacho) =>
+    runTransaction(db, async (transaccion) => {
+        const { envio } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.ENVIADO);
+        if (envio.despacho) throw new ErrorDePedido("El pedido ya tiene un medio de despacho");
+        transaccion.update(ordenRef(orden.id), { "envio.despacho": despacho, ...quienYCuando() });
+    });
+
 /** Cambia la fecha del pedido (aaaa-mm-dd), también en sus faltantes, que la muestran. */
 export const cambiarFecha = (orden, fecha) =>
     runTransaction(db, async (transaccion) => {

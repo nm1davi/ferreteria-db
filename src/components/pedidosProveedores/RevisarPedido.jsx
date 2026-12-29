@@ -4,9 +4,9 @@ import ChipOrden from "./ChipOrden";
 import ModalEnviar from "./ModalEnviar";
 import ModalEnvios from "./ModalEnvios";
 import VistaPreviaPdf from "./VistaPreviaPdf";
-import { ESTADO_ORDEN } from "../../constants/ordenes";
+import { ENVIOS_INICIALES, ESTADO_ORDEN } from "../../constants/ordenes";
 import { suscribirEnvios } from "../../services/enviosService";
-import { actualizarDespacho, cambiarFecha, mensajeDeError } from "../../services/ordenesService";
+import { actualizarDespacho, cambiarFecha, completarDespacho, mensajeDeError } from "../../services/ordenesService";
 import { descargarBlob } from "../../utils/archivos";
 import { formatearFechaIso, hoyArgentina } from "../../utils/diasHabiles";
 import { nombreDeArchivo, prepararPedido } from "../../utils/exportarPedido";
@@ -57,6 +57,7 @@ function useArchivos(pedido) {
 /** Revisión final: fecha, despacho, vista previa, descarga y envío. */
 const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
     const [envios, setEnvios] = useState(null); // null = cargando
+    const [falloEnvios, setFalloEnvios] = useState(false);
     const [conPrecios, setConPrecios] = useState(false); // siempre empieza sin precios
     const [ventana, setVentana] = useState(null); // "envios" | "enviar"
     const fechaIso = fechaIsoDeOrden(orden);
@@ -66,7 +67,8 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
         () =>
             suscribirEnvios(setEnvios, (error) => {
                 console.error("Error al cargar los datos de envío:", error);
-                notificarError("Error al cargar los medios de despacho 😕");
+                notificarError("No se pudieron cargar los datos de envío 😕");
+                setFalloEnvios(true);
             }),
         []
     );
@@ -74,14 +76,16 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
 
     const editable = orden.estado === ESTADO_ORDEN.EN_PREPARACION;
     // Como texto: los archivos se rehacen solo si cambia algo de lo que muestran
-    const contenido = envios && JSON.stringify(prepararPedido(orden, { contacto: envios, conPrecios }));
+    const contacto = envios ?? (falloEnvios ? ENVIOS_INICIALES : null);
+    const contenido = contacto && JSON.stringify(prepararPedido(orden, { contacto, conPrecios }));
     const pedido = useMemo(() => contenido && JSON.parse(contenido), [contenido]);
     const { archivos, fallo } = useArchivos(pedido);
 
-    const sinContacto = envios && !(envios.direccion && envios.telefono && envios.correo);
+    const sinContacto = contacto && !(contacto.direccion && contacto.telefono && contacto.correo);
     const sinCodigo = orden.lineas.filter(({ codigo }) => !codigo).length;
     const conObservaciones = orden.lineas.filter(({ observaciones }) => observaciones).length;
-    const medios = envios?.medios ?? [];
+    const { medios } = envios ?? ENVIOS_INICIALES;
+    const despachoFijo = !editable && Boolean(orden.despacho);
     const hoy = hoyArgentina();
 
     const guardarFecha = async (nueva) => {
@@ -96,9 +100,9 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
         }
     };
     const guardarDespacho = (despacho) =>
-        actualizarDespacho(orden, despacho).catch((error) => {
+        (editable ? actualizarDespacho : completarDespacho)(orden, despacho).catch((error) => {
             console.error("Error al guardar el despacho:", error);
-            notificarError("No se guardó el medio de despacho 😕");
+            notificarError(mensajeDeError(error, "No se guardó el medio de despacho 😕"));
         });
 
     /** Un pedido en preparación no sale sin despacho */
@@ -161,11 +165,11 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
                         <select
                             className="input"
                             value={orden.despacho}
-                            disabled={!editable || !envios}
+                            disabled={despachoFijo}
                             onChange={(e) => guardarDespacho(e.target.value)}
                         >
                             <option value="" disabled>
-                                {editable ? "Elegí uno" : "Sin indicar"}
+                                Elegí uno
                             </option>
                             {orden.despacho && !medios.includes(orden.despacho) && <option>{orden.despacho}</option>}
                             {medios.map((medio) => (
@@ -224,9 +228,11 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
                         Datos de envío
                     </button>
                 </div>
-                {editable && (
-                    <p className="campo__ayuda">Descargar o compartir no marca el pedido como enviado: eso lo confirmás vos.</p>
-                )}
+                <p className="campo__ayuda">
+                    {editable
+                        ? "Descargar o compartir no marca el pedido como enviado: eso lo confirmás vos."
+                        : "Este pedido ya figura como enviado. Para cambiar la fecha o el despacho, usá “Volver a preparación” en el pedido."}
+                </p>
             </section>
 
             {(sinContacto || conPrecios || sinCodigo > 0 || conObservaciones > 0) && (
