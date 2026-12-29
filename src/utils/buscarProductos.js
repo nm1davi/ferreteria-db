@@ -1,4 +1,4 @@
-/** Búsqueda de productos como se los nombra en el mostrador: "allen 1/2", "prolongación 3/8", "9970126". */
+/** Búsqueda de productos como se los nombra en el mostrador: "allen 1/2", "prolongación 3/8", "2000001". */
 
 const PALABRAS = /\d+-\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)*|[a-z]+-?\d+|[a-z]+/g;
 const FRACCION_SEPARADA = /(\d+) +(\d+\/\d+)/g;
