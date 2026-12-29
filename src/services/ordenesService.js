@@ -21,7 +21,8 @@ import {
     CONDICIONES_INICIALES,
     ESTADO_ORDEN,
 } from "../constants/ordenes";
-import { formatearFechaIso } from "../utils/diasHabiles";
+import { COLECCION_PEDIDOS } from "../constants/pedidos";
+import { formatearFechaIso, hoyArgentina } from "../utils/diasHabiles";
 import { fechaDeOrden } from "../utils/ordenes";
 import { redondearCantidad } from "../utils/valorizacion";
 
@@ -318,7 +319,7 @@ const reactivar = (transaccion, faltantes, motivo, extra) =>
 
 /**
  * Elimina un pedido, enviado o en preparación. Sus faltantes vuelven a pendientes.
- * No toca Trazabilidad: si algún día el pedido tiene un registro ahí, se revisa desde ese módulo.
+ * Su registro en Trazabilidad no se borra: se administra desde ese módulo.
  */
 export const eliminarOrden = (orden) =>
     runTransaction(db, async (transaccion) => {
@@ -342,18 +343,40 @@ export const eliminarOrden = (orden) =>
         }
     });
 
-/** Confirma el envío: congela precios y condiciones, y da por atendidos los faltantes. */
+/**
+ * Deja el pedido enviado hoy en Trazabilidad, con los mismos datos que una carga a mano desde ese módulo.
+ * El registro lleva el ID del pedido: si se vuelve a enviar se actualiza su salida, nunca se duplica.
+ * Con la llegada ya cargada no se toca. Devuelve la escritura pendiente: Firestore exige leer antes de escribir.
+ */
+async function prepararTrazabilidad(transaccion, ordenId, { proveedorId, proveedorNombre }) {
+    const ref = doc(db, COLECCION_PEDIDOS, ordenId);
+    const registro = (await transaccion.get(ref)).data();
+    const fechaSalida = hoyArgentina();
+    return () => {
+        if (!registro) {
+            transaccion.set(ref, {
+                proveedorId,
+                proveedorNombre,
+                fechaSalida,
+                fechaLlegada: null,
+                fechaCreacion: serverTimestamp(),
+            });
+        } else if (!registro.fechaLlegada) {
+            transaccion.update(ref, { fechaSalida });
+        }
+    };
+}
+
+/** Confirma el envío: congela precios y condiciones, atiende los faltantes y lo registra en Trazabilidad. */
 export const enviarOrden = (orden) =>
     runTransaction(db, async (transaccion) => {
-        const { lineas, condiciones, despacho = "" } = await leerOrden(
-            transaccion,
-            orden.id,
-            ESTADO_ORDEN.EN_PREPARACION
-        );
+        const datos = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const { lineas, condiciones, despacho = "" } = datos;
         const validas = Object.fromEntries(aLineas(lineas).map(({ id, ...linea }) => [id, linea]));
         if (!Object.keys(validas).length) throw new ErrorDePedido("El pedido no tiene productos");
 
         const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(validas));
+        const registrarEnTrazabilidad = await prepararTrazabilidad(transaccion, orden.id, datos);
         transaccion.update(ordenRef(orden.id), {
             estado: ESTADO_ORDEN.ENVIADO,
             envio: { lineas: validas, condiciones, despacho, fecha: Timestamp.now(), usuario: auth.currentUser.email },
@@ -366,9 +389,13 @@ export const enviarOrden = (orden) =>
                 movimientos: arrayUnion(movimiento(ESTADO_FALTANTE.ATENDIDO, { motivo: `Pedido del ${fechaDeOrden(orden)}` })),
             })
         );
+        registrarEnTrazabilidad();
     });
 
-/** Deshace un envío marcado por error: vuelve a preparación con los mismos precios y condiciones. */
+/**
+ * Deshace un envío marcado por error: vuelve a preparación con los mismos precios y condiciones.
+ * Su registro en Trazabilidad se conserva y se actualiza al enviarlo otra vez.
+ */
 export const reabrirOrden = (orden) =>
     runTransaction(db, async (transaccion) => {
         const { envio } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.ENVIADO);

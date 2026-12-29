@@ -13,6 +13,7 @@ const ModalEliminarPedido = ({ orden, onEliminado, onCerrar }) => {
     const enviado = orden.estado === ESTADO_ORDEN.ENVIADO;
     const [segunda, setSegunda] = useState(false);
     const falta = enviado && !segunda; // todavía hay que confirmar una vez más
+    const fueEnviado = enviado || orden.movimientos?.some(({ estado }) => estado === ESTADO_ORDEN.ENVIADO);
     const faltantes = orden.lineas.flatMap((linea) => linea.faltantes).length;
 
     const confirmar = async () => {
@@ -62,6 +63,7 @@ const ModalEliminarPedido = ({ orden, onEliminado, onCerrar }) => {
                     {contar(orden.lineas.length, "producto", "productos")}.{" "}
                     {enviado && "Se pierden su detalle y sus precios. "}
                     {faltantes > 0 && `${contar(faltantes, "faltante vuelve", "faltantes vuelven")} a pendientes. `}
+                    {fueEnviado && "Si está registrado en Trazabilidad, ese registro no se borra. "}
                     {enviado
                         ? "Si la mercadería ya llegó o está en camino, conviene conservarlo."
                         : "Esta acción no se puede deshacer."}

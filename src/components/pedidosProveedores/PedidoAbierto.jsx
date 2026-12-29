@@ -480,10 +480,11 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                                 <strong>{textoPrecio(valores.total)}</strong>
                                 {valores.sinPrecio > 0 && `, con ${valores.sinPrecio} sin precio`}. Despacho:{" "}
                                 {orden.despacho}. Confirmalo cuando ya se lo hayas mandado al proveedor: quedan fijos los
-                                precios y el descuento, y sus faltantes pasan a atendidos.
+                                precios y el descuento, sus faltantes pasan a atendidos y queda registrado en Trazabilidad
+                                con salida hoy.
                             </>
                         ) : (
-                            "Vas a poder editarlo de nuevo y sus faltantes dejan de figurar como atendidos."
+                            "Vas a poder editarlo de nuevo y sus faltantes dejan de figurar como atendidos. Su registro en Trazabilidad se conserva: al enviarlo otra vez se actualiza la fecha de salida, sin duplicarse."
                         )}
                     </p>
                 </ModalPagina>
