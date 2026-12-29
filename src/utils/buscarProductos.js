@@ -1,0 +1,108 @@
+/** Búsqueda de productos como se los nombra en el mostrador: "allen 1/2", "prolongación 3/8", "9970126". */
+
+const PALABRAS = /\d+-\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)*|[a-z]+-?\d+|[a-z]+/g;
+const FRACCION_SEPARADA = /(\d+) +(\d+\/\d+)/g;
+
+const normalizar = (texto) =>
+    texto
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/(\d),(?=\d)/g, "$1.");
+
+/** "Bocallaves" y "bocallave" → "bocallav"; "PH-2" → "ph2" */
+const raiz = (palabra) => {
+    if (/^[a-z]+-\d/.test(palabra)) return palabra.replace("-", "");
+    return /^[a-z]{4,}$/.test(palabra) ? palabra.replace(/(es|os|as|s|o|a|e)$/, "") : palabra;
+};
+
+const separar = (texto) => (normalizar(texto).match(PALABRAS) || []).map(raiz);
+
+/** Las listas escriben 5 1/2" o 5-1/2": se indexan las dos formas */
+const indexar = (texto) => [...separar(texto), ...separar(texto.replace(FRACCION_SEPARADA, "$1-$2"))];
+
+const SIN_VALOR = new Set(["de", "del", "para", "p", "enc", "encastre", "con", "mm", "x", "la", "el", "en", "c"].map(raiz));
+
+// Nombre del mostrador → cómo figura en las listas
+const SINONIMOS = new Map(
+    Object.entries({
+        prolongacion: "extension",
+        allen: "hexagonal punta",
+        pata: "mandibula",
+        salchicha: "adhesivo",
+        silicona: "adhesivo",
+        mecha: "broca",
+        francesa: "ajustable",
+        tubo: "bocallave",
+        acodado: "l",
+    }).map(([palabra, equivale]) => [raiz(palabra), separar(equivale)])
+);
+
+const MAXIMO_FAMILIAS = 12;
+
+const coincide = (palabras, buscada) =>
+    palabras.some((palabra) =>
+        /^[a-z]{2,}$/.test(buscada) || /^\d{4,}/.test(buscada) ? palabra.startsWith(buscada) : palabra === buscada
+    );
+
+/** Agrupa los productos por marca, familia y página, listos para buscar. */
+export function prepararIndice(catalogos) {
+    const familias = new Map();
+    catalogos.forEach(({ catalogoId, marca, productos }) =>
+        productos.forEach((producto) => {
+            const clave = `${catalogoId}|${producto.familia}|${producto.pagina}`;
+            if (!familias.has(clave)) {
+                familias.set(clave, {
+                    clave,
+                    marca,
+                    familia: producto.familia,
+                    pagina: producto.pagina,
+                    palabras: indexar(producto.familia),
+                    productos: [],
+                });
+            }
+            familias.get(clave).productos.push({
+                ...producto,
+                palabras: [...indexar(producto.descripcion), producto.codigo],
+            });
+        })
+    );
+    return [...familias.values()];
+}
+
+function buscarPalabras(indice, consulta) {
+    const originales = separar(consulta).filter((palabra) => !SIN_VALOR.has(palabra));
+    const buscadas = originales.flatMap((palabra) => SINONIMOS.get(palabra) || [palabra]);
+    if (!buscadas.length) return [];
+
+    const codigo = buscadas.find((palabra) => /^\d{6,}/.test(palabra));
+    const pidioImpacto = originales.some((palabra) => /^(impact|aislad)/.test(palabra));
+    const pidioJuego = originales.some((palabra) => /^(jueg|set|exhibidor)/.test(palabra));
+
+    return indice
+        .map((familia) => {
+            const faltan = buscadas.filter((palabra) => !coincide(familia.palabras, palabra));
+            const productos = faltan.length
+                ? familia.productos.filter(({ palabras }) => faltan.every((palabra) => coincide(palabras, palabra)))
+                : familia.productos;
+            // Menor puntaje, más arriba: primero lo que coincide por título y es más simple
+            const puntaje =
+                (codigo && productos.some((producto) => producto.codigo.startsWith(codigo)) ? -1000 : 0) +
+                faltan.length * 15 +
+                familia.palabras.length / 3 +
+                (!pidioJuego && /^(SET|JUEGO|EXHIB)/.test(familia.familia) ? 200 : 0) +
+                (!pidioImpacto && /IMPACTO|AISLAD/.test(familia.familia) ? 20 : 0);
+            return { ...familia, productos, puntaje };
+        })
+        .filter(({ productos }) => productos.length)
+        .sort((a, b) => a.puntaje - b.puntaje);
+}
+
+/** @returns {{ familias: Array, hayMas: boolean }} */
+export function buscarProductos(indice, consulta) {
+    // "1 1/2" puede ser una medida (1-1/2") o dos (10 con encastre 1/2): se prueba en ese orden
+    const unida = consulta.replace(FRACCION_SEPARADA, "$1-$2");
+    let familias = buscarPalabras(indice, unida);
+    if (!familias.length && unida !== consulta) familias = buscarPalabras(indice, consulta);
+    return { familias: familias.slice(0, MAXIMO_FAMILIAS), hayMas: familias.length > MAXIMO_FAMILIAS };
+}

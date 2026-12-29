@@ -27,6 +27,7 @@ import TrazabilidadPedidos from "./pages/pedidos/TrazabilidadPedidos";
 // Pantallas con librerías pesadas (QR, firma digital): se descargan solo al entrar
 const RetiroDetalle = lazy(() => import("./pages/cuentasCorrientes/RetiroDetalle"));
 const PantallaFirma = lazy(() => import("./pages/cuentasCorrientes/PantallaFirma"));
+const PedidosProveedores = lazy(() => import("./pages/pedidosProveedores/PedidosProveedores"));
 
 /**
  * Pantallas internas (requieren login y usan el menú lateral).
@@ -43,6 +44,7 @@ const RUTAS_PROTEGIDAS = [
     { path: "/cuentas-corrientes/:empresaId", Pantalla: RetirosCliente, conLoader: true },
     { path: "/cuentas-corrientes/:empresaId/:retiroId", Pantalla: RetiroDetalle, conLoader: false },
     { path: "/trazabilidad-pedidos", Pantalla: TrazabilidadPedidos, conLoader: false },
+    { path: "/pedidos-proveedores", Pantalla: PedidosProveedores, conLoader: false },
 ];
 
 function App() {

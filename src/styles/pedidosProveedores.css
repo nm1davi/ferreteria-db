@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Pedidos a proveedores
+   ========================================================================== */
+
+/* ---------- Búsqueda ---------- */
+.buscador-productos {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.buscador-productos .buscador {
+    width: 100%;
+    max-width: none;
+}
+
+.sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sugerencia {
+    min-height: 36px;
+    padding: 0 12px;
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+    background: var(--superficie-fuerte);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-pill);
+    cursor: pointer;
+}
+
+.sugerencia:hover {
+    color: var(--texto);
+    background: var(--superficie-hover);
+}
+
+.familia {
+    padding: 16px 0;
+    border-top: 1px solid var(--borde);
+}
+
+.familia__titulo {
+    font-size: var(--texto-base);
+    font-weight: 600;
+}
+
+.familia__origen {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.familia__productos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.familia__productos--anchos {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.producto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--superficie-fuerte);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-control);
+}
+
+.producto__medida {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.producto__medida details {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+    font-weight: 400;
+}
+
+.producto__medida summary,
+.revision summary {
+    padding: 4px 0;
+    color: #7cbcff;
+    cursor: pointer;
+}
+
+.producto__codigo {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.producto__precio {
+    margin-top: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.producto__precio--falta {
+    color: var(--ambar);
+}
+
+/* ---------- Listas de precios ---------- */
+.catalogos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    align-items: start;
+    gap: 20px;
+}
+
+.tarjeta-catalogo,
+.revision {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.tarjeta-catalogo__acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.revision__ayuda {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+    overflow-wrap: anywhere;
+}
+
+.revision__campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 260px));
+    gap: 16px;
+}
+
+.revision__subtitulo {
+    font-size: var(--texto-base);
+    font-weight: 600;
+}
+
+.datos-lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    margin: 0;
+}
+
+.dato-lista dt {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.dato-lista dd {
+    margin: 0;
+    font-size: var(--texto-lg);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.avisos-lista {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 14px;
+    color: var(--ambar);
+    list-style: none;
+    background: var(--ambar-suave);
+    border-radius: var(--radio-control);
+}
+
+.avisos-lista li {
+    display: flex;
+    gap: 8px;
+}
+
+.avisos-lista svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.cambios {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cambios li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    font-size: var(--texto-sm);
+    border-top: 1px solid var(--borde);
+}
+
+.cambios li > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cambios small {
+    display: block;
+    color: var(--texto-2);
+    font-size: var(--texto-xs);
+}
+
+.cambios__precio {
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
