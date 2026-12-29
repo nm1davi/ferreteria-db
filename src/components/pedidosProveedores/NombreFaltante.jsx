@@ -9,7 +9,14 @@ const NombreFaltante = ({ familia, descripcion, codigo, marca }) => (
                 </small>
             </>
         ) : (
-            <strong>{descripcion}</strong>
+            <>
+                <strong>{descripcion}</strong>
+                {codigo && (
+                    <small>
+                        {marca} · {codigo}
+                    </small>
+                )}
+            </>
         )}
     </div>
 );

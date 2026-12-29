@@ -218,6 +218,63 @@
     font-variant-numeric: tabular-nums;
 }
 
+.tarjeta-catalogo__en-uso {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 12px;
+}
+
+.tarjeta-catalogo__en-uso .btn-icono {
+    grid-row: 1 / 3;
+    grid-column: 2;
+}
+
+.importar__tabla {
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-control);
+}
+
+.importar__tabla .tabla {
+    font-size: var(--texto-sm);
+}
+
+.importar__tabla .tabla :is(th, td) {
+    max-width: 320px;
+    padding: 8px 10px;
+    white-space: normal;
+}
+
+.importar__rol {
+    min-width: 124px;
+    padding-left: 10px;
+    color: var(--texto);
+}
+
+.importar__rol--usada {
+    border-color: var(--acento);
+}
+
+.importar__sin-usar {
+    opacity: 0.5;
+}
+
+.importar__impedimento {
+    display: flex;
+    gap: 10px;
+}
+
+.importar__aceptar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+}
+
+.importar__aceptar input {
+    width: 20px;
+    height: 20px;
+}
+
 /* ---------- Faltantes ---------- */
 .faltantes-columnas {
     display: grid;

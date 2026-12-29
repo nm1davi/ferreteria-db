@@ -3,7 +3,7 @@ import { PackageSearch, SearchX } from "lucide-react";
 import Buscador from "../common/Buscador";
 import EstadoVacio from "../common/EstadoVacio";
 import { buscarProductos, prepararIndice } from "../../utils/buscarProductos";
-import { textoPrecio } from "../../utils/preciosLista";
+import { origenDe, textoPrecio } from "../../utils/preciosLista";
 
 const EJEMPLOS = ["bocallave hexagonal 1/2", "prolongación 1/2", "allen 1/2", "llave combinada 10", "phillips acrílico"];
 const LARGO_MEDIDA = 60;
@@ -63,7 +63,7 @@ const BuscadorProductos = ({ catalogos, proveedor }) => {
                     <section className="familia" key={clave}>
                         <h2 className="familia__titulo">{familia}</h2>
                         <p className="familia__origen">
-                            {marca}, página {pagina}
+                            {origenDe({ marca, pagina })}
                         </p>
                         <ul
                             className={`familia__productos${
@@ -87,13 +87,20 @@ const BuscadorProductos = ({ catalogos, proveedor }) => {
         <div className="panel">
             <div className="panel__cuerpo buscador-productos">
                 <Buscador valor={consulta} onCambiar={setConsulta} placeholder="Producto, medida o código" />
-                <div className="sugerencias">
-                    {EJEMPLOS.map((ejemplo) => (
-                        <button key={ejemplo} type="button" className="sugerencia" onClick={() => setConsulta(ejemplo)}>
-                            {ejemplo}
-                        </button>
-                    ))}
-                </div>
+                {catalogos.some(({ configurable }) => !configurable) && (
+                    <div className="sugerencias">
+                        {EJEMPLOS.map((ejemplo) => (
+                            <button
+                                key={ejemplo}
+                                type="button"
+                                className="sugerencia"
+                                onClick={() => setConsulta(ejemplo)}
+                            >
+                                {ejemplo}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div aria-live="polite">{renderResultados()}</div>
             </div>
         </div>

@@ -4,39 +4,37 @@ import { obtenerProductos, suscribirCatalogos } from "../services/catalogosServi
 
 /**
  * Catálogos de un proveedor.
- *  - `catalogos`: los que puede tener; vacío si el sistema todavía no lee sus listas.
+ *  - `catalogos`: los que tienen un lector propio y los agregados desde la aplicación (`configurable`).
  *  - `enUso`: catalogoId → lista en uso; null mientras carga.
  *  - `cargados`: los que tienen lista en uso, con sus productos; null mientras carga.
  */
 export function useCatalogos(proveedorId) {
-    const [enUso, setEnUso] = useState(null);
+    const [guardados, setGuardados] = useState(null);
     const [cargados, setCargados] = useState(null);
     const [fallo, setFallo] = useState(false);
 
-    const catalogos = useMemo(
-        () =>
-            (PROVEEDORES_CON_CATALOGO.find(({ id }) => id === proveedorId)?.catalogos ?? []).map(({ id, marca }) => ({
-                catalogoId: id,
-                marca,
-                proveedorId,
-            })),
-        [proveedorId]
+    const catalogos = useMemo(() => {
+        const propios = PROVEEDORES_CON_CATALOGO.find(({ id }) => id === proveedorId)?.catalogos ?? [];
+        const agregados = (guardados ?? []).filter(({ id }) => !propios.some((propio) => propio.id === id));
+        return [
+            ...propios.map(({ id, marca }) => ({ catalogoId: id, marca, proveedorId })),
+            ...agregados
+                .map(({ id, marca, formato }) => ({ catalogoId: id, marca, proveedorId, formato, configurable: true }))
+                .sort((a, b) => a.marca.localeCompare(b.marca, "es")),
+        ];
+    }, [guardados, proveedorId]);
+    const enUso = useMemo(
+        () => guardados && Object.fromEntries(guardados.map(({ id, listaActiva }) => [id, listaActiva])),
+        [guardados]
     );
 
     useEffect(() => {
-        if (!catalogos.length) {
-            setEnUso({});
-            return;
-        }
-        return suscribirCatalogos(
-            proveedorId,
-            (leidos) => setEnUso(Object.fromEntries(leidos.map(({ id, listaActiva }) => [id, listaActiva]))),
-            (error) => {
-                console.error("Error al cargar los catálogos:", error);
-                setFallo(true);
-            }
-        );
-    }, [catalogos, proveedorId]);
+        if (!proveedorId) return;
+        return suscribirCatalogos(proveedorId, setGuardados, (error) => {
+            console.error("Error al cargar los catálogos:", error);
+            setFallo(true);
+        });
+    }, [proveedorId]);
 
     useEffect(() => {
         if (!enUso) return;

@@ -156,7 +156,9 @@ export const crearOrden = (proveedor) => {
 // Líneas (guardado automático)
 // ==============================
 
-const idDeProducto = ({ catalogoId, codigo }) => `${catalogoId}_${codigo}`.replace(/\W/g, "_");
+// Un código puede traer cualquier signo: se escribe con su número para no confundir "A-1" con "A/1"
+const idDeProducto = ({ catalogoId, codigo }) =>
+    `${catalogoId}_${codigo.replace(/[^\w.]/g, (signo) => `_${signo.charCodeAt(0)}_`)}`.replace(/\W/g, "_");
 const idNuevo = () => doc(ordenesRef()).id;
 
 /** { cantidad: 2 } → { "lineas.ID.cantidad": 2 } */

@@ -10,3 +10,6 @@ export const textoVariacion = (porcentaje) =>
 /** 2071 → "2.071 productos" */
 export const contar = (cantidad, singular, plural) =>
     `${cantidad.toLocaleString("es-AR")} ${cantidad === 1 ? singular : plural}`;
+
+/** Dónde figura en la lista. Una planilla no tiene páginas. */
+export const origenDe = ({ marca, pagina }) => (pagina ? `${marca}, página ${pagina}` : marca);

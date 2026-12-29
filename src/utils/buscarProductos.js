@@ -8,7 +8,8 @@ const normalizar = (texto) =>
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
-        .replace(/(\d),(?=\d)/g, "$1.");
+        .replace(/(\d),(?=\d)/g, "$1.")
+        .replace(/(\d) ?x ?(?=\d)/g, "$1 x "); // "6x40" es lo mismo que "6 x 40"
 
 /** "Bocallaves" y "bocallave" → "bocallav"; "PH-2" → "ph2" */
 const raiz = (palabra) => {
@@ -39,32 +40,46 @@ const SINONIMOS = new Map(
 );
 
 const MAXIMO_FAMILIAS = 12;
+const MAXIMO_POR_FAMILIA = 60; // una lista sin títulos es una sola familia, con miles de productos
 
 const coincide = (palabras, buscada) =>
     palabras.some((palabra) =>
         /^[a-z]{2,}$/.test(buscada) || /^\d{4,}/.test(buscada) ? palabra.startsWith(buscada) : palabra === buscada
     );
 
+/**
+ * Una palabra buscada son sus formas posibles, cada una con sus palabras. En las listas con lector propio
+ * se usa el nombre que figura en ellas; en las demás no se sabe cuál usa el proveedor y sirve cualquiera.
+ */
+const formasDe = (palabra) => (SINONIMOS.has(palabra) ? [[palabra], SINONIMOS.get(palabra)] : [[palabra]]);
+const algunaForma = (palabras, formas) => formas.some((forma) => forma.every((palabra) => coincide(palabras, palabra)));
+
 /** Agrupa los productos por marca, familia y página, listos para buscar. */
 export function prepararIndice(catalogos) {
     const familias = new Map();
-    catalogos.forEach(({ catalogoId, marca, productos }) =>
+    catalogos.forEach(({ catalogoId, marca, configurable = false, productos }) =>
         productos.forEach((producto) => {
-            const clave = `${catalogoId}|${producto.familia}|${producto.pagina}`;
+            const { familia, grupo = "" } = producto;
+            const clave = `${catalogoId}|${grupo}|${familia}|${producto.pagina}`;
             if (!familias.has(clave)) {
                 familias.set(clave, {
                     clave,
                     catalogoId,
                     marca,
-                    familia: producto.familia,
+                    configurable,
+                    familia: familia || grupo || marca,
                     pagina: producto.pagina,
-                    palabras: indexar(producto.familia),
+                    palabras: indexar(`${familia} ${grupo}`),
                     productos: [],
                 });
             }
             familias.get(clave).productos.push({
                 ...producto,
-                palabras: [...indexar(producto.descripcion), producto.codigo],
+                palabras: [
+                    ...indexar(producto.descripcion),
+                    producto.codigo,
+                    ...(configurable ? indexar(producto.codigo) : []),
+                ],
             });
         })
     );
@@ -75,6 +90,8 @@ function buscarPalabras(indice, consulta) {
     const originales = separar(consulta).filter((palabra) => !SIN_VALOR.has(palabra));
     const buscadas = originales.flatMap((palabra) => SINONIMOS.get(palabra) || [palabra]);
     if (!buscadas.length) return [];
+    const formasPropias = buscadas.map((palabra) => [[palabra]]);
+    const formasLibres = originales.map(formasDe);
 
     const codigo = buscadas.find((palabra) => /^\d{6,}/.test(palabra));
     const pidioImpacto = originales.some((palabra) => /^(impact|aislad)/.test(palabra));
@@ -82,9 +99,10 @@ function buscarPalabras(indice, consulta) {
 
     return indice
         .map((familia) => {
-            const faltan = buscadas.filter((palabra) => !coincide(familia.palabras, palabra));
+            const formas = familia.configurable ? formasLibres : formasPropias;
+            const faltan = formas.filter((forma) => !algunaForma(familia.palabras, forma));
             const productos = faltan.length
-                ? familia.productos.filter(({ palabras }) => faltan.every((palabra) => coincide(palabras, palabra)))
+                ? familia.productos.filter(({ palabras }) => faltan.every((forma) => algunaForma(palabras, forma)))
                 : familia.productos;
             // Menor puntaje, más arriba: primero lo que coincide por título y es más simple
             const puntaje =
@@ -105,5 +123,9 @@ export function buscarProductos(indice, consulta) {
     const unida = consulta.replace(FRACCION_SEPARADA, "$1-$2");
     let familias = buscarPalabras(indice, unida);
     if (!familias.length && unida !== consulta) familias = buscarPalabras(indice, consulta);
-    return { familias: familias.slice(0, MAXIMO_FAMILIAS), hayMas: familias.length > MAXIMO_FAMILIAS };
+    const visibles = familias.slice(0, MAXIMO_FAMILIAS);
+    return {
+        familias: visibles.map((familia) => ({ ...familia, productos: familia.productos.slice(0, MAXIMO_POR_FAMILIA) })),
+        hayMas: familias.length > MAXIMO_FAMILIAS || visibles.some(({ productos }) => productos.length > MAXIMO_POR_FAMILIA),
+    };
 }

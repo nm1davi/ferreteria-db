@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import Buscador from "../common/Buscador";
 import { buscarProductos } from "../../utils/buscarProductos";
-import { textoPrecio } from "../../utils/preciosLista";
+import { origenDe, textoPrecio } from "../../utils/preciosLista";
 import { textoCantidad } from "../../utils/valorizacion";
 
 const EJEMPLOS = ["bocallave hexagonal 1/2", "prolongación 1/2", "allen 1/2", "llave combinada 10", "phillips acrílico"];
@@ -22,7 +22,7 @@ const BuscadorAgregar = ({ indice, inicial = "", cantidades, anotados, onElegir,
                 onCambiar={setTexto}
                 placeholder={indice.length ? "Producto, medida o código" : "¿Qué producto?"}
             />
-            {!texto.trim() && indice.length > 0 && (
+            {!texto.trim() && indice.some(({ configurable }) => !configurable) && (
                 <div className="sugerencias">
                     {EJEMPLOS.map((ejemplo) => (
                         <button key={ejemplo} type="button" className="sugerencia" onClick={() => setTexto(ejemplo)}>
@@ -36,10 +36,11 @@ const BuscadorAgregar = ({ indice, inicial = "", cantidades, anotados, onElegir,
                 <section className="familia" key={clave}>
                     <h3 className="familia__titulo">{familia}</h3>
                     <p className="familia__origen">
-                        {marca}, página {pagina}
+                        {origenDe({ marca, pagina })}
                     </p>
                     <div className="anotar__medidas">
-                        {productos.map(({ codigo, descripcion, precio }) => {
+                        {productos.map((producto) => {
+                            const { codigo, descripcion, precio } = producto;
                             const id = `${catalogoId}|${codigo}`;
                             const cantidad = cantidades?.get(id);
                             return (
@@ -47,7 +48,7 @@ const BuscadorAgregar = ({ indice, inicial = "", cantidades, anotados, onElegir,
                                     key={codigo}
                                     type="button"
                                     className={`producto anotar__producto${cantidad ? " anotar__producto--cargado" : ""}`}
-                                    onClick={() => onElegir({ catalogoId, marca, codigo, familia, descripcion, precio })}
+                                    onClick={() => onElegir({ ...producto, catalogoId, marca })}
                                 >
                                     <span className="producto__medida">{descripcion.split("\n")[0]}</span>
                                     <span className="producto__codigo">{codigo}</span>

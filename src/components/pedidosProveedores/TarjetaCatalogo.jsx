@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from "react";
-import { FileUp, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
+import CargarArchivo from "./CargarArchivo";
 import ModalPagina from "./ModalPagina";
-import { activarLista, eliminarLista, obtenerProductos, suscribirListas } from "../../services/catalogosService";
+import { ARCHIVOS_DE_TABLA } from "../../constants/catalogos";
+import {
+    activarLista,
+    eliminarCatalogo,
+    eliminarLista,
+    obtenerProductos,
+    suscribirListas,
+} from "../../services/catalogosService";
 import { leerListaPdf } from "../../services/lectorPdfService";
+import { leerTablas } from "../../services/lectorTablasService";
 import { formatearFechaIso } from "../../utils/diasHabiles";
 import { contar } from "../../utils/preciosLista";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
-/** Lista en uso de una marca, sus listas anteriores y la carga de una nueva. */
-const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
-    const { catalogoId, marca } = catalogo;
-    const selector = useRef(null);
-    const [listas, setListas] = useState([]);
-    const [avance, setAvance] = useState(null); // texto mientras lee el archivo
+/**
+ * Lista en uso de una marca, sus listas anteriores y la carga de una nueva: `onLeida` con el lector propio;
+ * `onTabla` si hay que indicar las columnas.
+ */
+const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida, onTabla }) => {
+    const { catalogoId, marca, configurable } = catalogo;
+    const [listas, setListas] = useState(null); // null = cargando
     const [aEliminar, setAEliminar] = useState(null);
     const [ocupado, setOcupado] = useState(false);
 
@@ -25,26 +35,20 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
         [catalogoId]
     );
 
-    const elegirArchivo = async (e) => {
-        const archivo = e.target.files[0];
-        e.target.value = ""; // permite volver a elegir el mismo
-        if (!archivo) return;
-
-        setAvance("Abriendo el archivo...");
-        try {
-            const lectura = await leerListaPdf(archivo, (n, total) => setAvance(`Leyendo página ${n} de ${total}...`));
-            if (!lectura.productos.length) {
-                notificarError("No se encontraron productos. ¿Es una lista de precios en PDF?");
-                return;
-            }
-            const anteriores = enUso ? await obtenerProductos(catalogoId, enUso) : [];
-            onLeida({ catalogo, lectura, archivo: archivo.name, enUso, anteriores, listas });
-        } catch (error) {
-            console.error("Error al leer la lista:", error);
-            notificarError("No se pudo leer el archivo. Tiene que ser un PDF 😕");
-        } finally {
-            setAvance(null);
+    const abrirPdf = async (archivo, avanzar) => {
+        const lectura = await leerListaPdf(archivo, (n, total) => avanzar(`Leyendo página ${n} de ${total}...`));
+        if (!lectura.productos.length) {
+            notificarError("No se encontraron productos. ¿Es una lista de precios en PDF?");
+            return;
         }
+        const anteriores = enUso ? await obtenerProductos(catalogoId, enUso) : [];
+        onLeida({ catalogo, lectura, archivo: archivo.name, enUso, anteriores, listas: listas ?? [] });
+    };
+
+    const abrirTabla = async (archivo, avanzar) => {
+        const hojas = await leerTablas(archivo, avanzar);
+        const anteriores = enUso ? await obtenerProductos(catalogoId, enUso) : [];
+        onTabla({ catalogo, hojas, archivo: archivo.name, enUso, anteriores, listas: listas ?? [] });
     };
 
     const ejecutar = async (accion, exito) => {
@@ -61,7 +65,8 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
         }
     };
 
-    const anteriores = listas.filter(({ id }) => id !== enUso?.id);
+    const anteriores = (listas ?? []).filter(({ id }) => id !== enUso?.id);
+    const eliminaEnUso = Boolean(aEliminar) && aEliminar.id === enUso?.id;
 
     return (
         <section className="panel">
@@ -71,7 +76,7 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
             </div>
             <div className="panel__cuerpo tarjeta-catalogo">
                 {enUso ? (
-                    <div>
+                    <div className="tarjeta-catalogo__en-uso">
                         <p>
                             <strong>Lista N.º {enUso.numero}</strong>, vigente desde {formatearFechaIso(enUso.vigencia)}
                         </p>
@@ -79,22 +84,46 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
                             {contar(enUso.cantidad, "producto", "productos")}, {enUso.sinPrecio} sin precio.
                             {condiciones && (condiciones.ivaIncluido ? " Precios con IVA incluido." : " Precios sin IVA.")}
                         </p>
+                        <button
+                            type="button"
+                            className="btn-icono btn-icono--peligro"
+                            disabled={ocupado}
+                            onClick={() => setAEliminar(enUso)}
+                            title="Eliminar lista en uso"
+                            aria-label={`Eliminar la lista en uso N.º ${enUso.numero}`}
+                        >
+                            <Trash2 size={17} />
+                        </button>
                     </div>
                 ) : (
-                    <p className="familia__origen">Todavía no hay una lista cargada.</p>
+                    <p className="familia__origen">
+                        {anteriores.length
+                            ? "Ninguna lista en uso. Elegí una de las cargadas."
+                            : "Todavía no hay una lista cargada."}
+                    </p>
                 )}
 
-                <input ref={selector} type="file" accept="application/pdf" hidden onChange={elegirArchivo} />
-                <button
-                    type="button"
-                    className={`btn ${enUso ? "btn--secundario" : "btn--primario"}`}
-                    onClick={() => selector.current.click()}
-                    disabled={avance !== null}
-                    aria-label={avance ? undefined : `Cargar lista de ${marca}`}
+                <CargarArchivo
+                    aceptar={configurable ? ARCHIVOS_DE_TABLA : "application/pdf"}
+                    primario={!enUso}
+                    etiqueta={`Cargar lista de ${marca}`}
+                    alElegir={configurable ? abrirTabla : abrirPdf}
+                    errorGenerico={
+                        configurable ? "No se pudo leer el archivo 😕" : "No se pudo leer el archivo. Tiene que ser un PDF 😕"
+                    }
                 >
-                    <FileUp size={18} />
-                    {avance ?? (enUso ? "Cargar lista nueva" : "Cargar lista")}
-                </button>
+                    {enUso ? "Cargar lista nueva" : "Cargar lista"}
+                </CargarArchivo>
+                {configurable && listas?.length === 0 && (
+                    <button
+                        type="button"
+                        className="btn btn--secundario"
+                        disabled={ocupado}
+                        onClick={() => ejecutar(() => eliminarCatalogo(catalogoId), "Catálogo quitado ✅")}
+                    >
+                        Quitar catálogo vacío
+                    </button>
+                )}
 
                 {anteriores.length > 0 && (
                     <div>
@@ -139,7 +168,7 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
                 <ModalPagina
                     icono={<Trash2 size={24} />}
                     tono="peligro"
-                    titulo="¿Eliminar lista?"
+                    titulo={eliminaEnUso ? "¿Eliminar la lista en uso?" : "¿Eliminar lista?"}
                     onCerrar={() => !ocupado && setAEliminar(null)}
                     acciones={
                         <>
@@ -150,7 +179,10 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
                                 className="btn btn--peligro"
                                 disabled={ocupado}
                                 onClick={() =>
-                                    ejecutar(() => eliminarLista(catalogoId, aEliminar.id), "Lista eliminada ✅")
+                                    ejecutar(
+                                        () => eliminarLista(catalogoId, aEliminar.id, eliminaEnUso),
+                                        "Lista eliminada ✅"
+                                    )
                                 }
                             >
                                 {ocupado ? "Eliminando..." : "Eliminar"}
@@ -159,8 +191,13 @@ const TarjetaCatalogo = ({ catalogo, enUso, condiciones, onLeida }) => {
                     }
                 >
                     <p className="modal__texto">
-                        Se va a eliminar la lista N.º <strong>{aEliminar.numero}</strong> de {marca}. La lista en uso no
-                        cambia.
+                        Se va a eliminar la lista N.º <strong>{aEliminar.numero}</strong> de {marca}.{" "}
+                        {eliminaEnUso
+                            ? `Sus ${contar(aEliminar.cantidad, "producto deja", "productos dejan")} de estar disponibles para buscar y agregar a pedidos, hasta que ${
+                                  anteriores.length ? "actives otra de las listas cargadas" : "cargues otra lista"
+                              }. `
+                            : "La lista en uso no cambia. "}
+                        Los pedidos y faltantes ya cargados conservan sus códigos, descripciones y precios.
                     </p>
                 </ModalPagina>
             )}

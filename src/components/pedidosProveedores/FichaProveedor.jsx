@@ -4,12 +4,16 @@ import CabeceraPagina from "../common/CabeceraPagina";
 import EstadoVacio from "../common/EstadoVacio";
 import Loader from "../common/Loader";
 import BuscadorProductos from "./BuscadorProductos";
+import CargarArchivo from "./CargarArchivo";
 import Faltantes from "./Faltantes";
 import FormularioCondiciones from "./FormularioCondiciones";
+import ImportarLista from "./ImportarLista";
 import Ordenes from "./Ordenes";
 import RevisionLista from "./RevisionLista";
 import TarjetaCatalogo from "./TarjetaCatalogo";
+import { ARCHIVOS_DE_TABLA } from "../../constants/catalogos";
 import { CONDICIONES_INICIALES } from "../../constants/ordenes";
+import { leerTablas } from "../../services/lectorTablasService";
 import { contar } from "../../utils/preciosLista";
 import { useCatalogos } from "../../utils/useCatalogos";
 
@@ -37,11 +41,10 @@ const Cargando = () => (
 /** Espacio de trabajo de un proveedor. `condiciones`: las suyas; undefined si no tiene, null mientras cargan. */
 const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPedido }) => {
     const { catalogos, enUso, cargados, fallo } = useCatalogos(proveedor.id);
+    const [importacion, setImportacion] = useState(null); // tabla leída, falta indicar sus columnas
     const [revision, setRevision] = useState(null); // lista leída, sin guardar
 
-    // Sin un lector para sus listas no hay productos que buscar
-    const secciones = SECCIONES.filter(({ valor }) => valor !== SECCION.BUSCAR || catalogos.length > 0);
-    const actual = secciones.some(({ valor }) => valor === seccion) ? seccion : SECCION.PEDIDOS;
+    const actual = SECCIONES.some(({ valor }) => valor === seccion) ? seccion : SECCION.PEDIDOS;
     const total = (cargados ?? []).reduce((suma, { productos }) => suma + productos.length, 0);
 
     const sinConexion = (
@@ -60,7 +63,7 @@ const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPed
                 <EstadoVacio
                     icono={<FileUp size={22} />}
                     titulo="Falta cargar una lista de precios"
-                    texto="Subí el PDF que manda el proveedor y vas a poder buscar."
+                    texto="Subí el Excel o PDF que manda el proveedor y vas a poder buscar."
                 >
                     <button className="btn btn--primario" onClick={() => onSeccion(SECCION.LISTAS)}>
                         Ir a listas de precios
@@ -72,12 +75,20 @@ const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPed
     };
 
     const renderListas = () => {
-        if (!catalogos.length) {
+        if (importacion) {
+            const { hojas, archivo, catalogo, ...resto } = importacion;
             return (
-                <EstadoVacio
-                    icono={<FileUp size={22} />}
-                    titulo="Todavía no se pueden importar listas de este proveedor"
-                    texto="Mientras tanto, sus productos se cargan a mano en los pedidos y faltantes."
+                <ImportarLista
+                    catalogo={catalogo}
+                    hojas={hojas}
+                    archivo={archivo}
+                    condiciones={condiciones}
+                    existentes={catalogos}
+                    onListo={(lista) => {
+                        setRevision({ archivo, ...resto, ...lista });
+                        setImportacion(null);
+                    }}
+                    onCerrar={() => setImportacion(null)}
                 />
             );
         }
@@ -92,8 +103,35 @@ const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPed
                         enUso={enUso[catalogo.catalogoId]}
                         condiciones={condiciones}
                         onLeida={setRevision}
+                        onTabla={setImportacion}
                     />
                 ))}
+                <section className="panel">
+                    <div className="panel__cabecera">
+                        <h2 className="panel__titulo">{catalogos.length ? "Agregar otro catálogo" : "Agregar una lista"}</h2>
+                    </div>
+                    <div className="panel__cuerpo tarjeta-catalogo">
+                        <p className="familia__origen">
+                            Excel, CSV o PDF. Antes de guardar vas a ver cómo se leyó y a indicar qué es cada columna.
+                        </p>
+                        <CargarArchivo
+                            aceptar={ARCHIVOS_DE_TABLA}
+                            primario={!catalogos.length}
+                            alElegir={async (archivo, avanzar) =>
+                                setImportacion({
+                                    catalogo: { proveedorId: proveedor.id, proveedorNombre: proveedor.nombre, marca: "" },
+                                    hojas: await leerTablas(archivo, avanzar),
+                                    archivo: archivo.name,
+                                    anteriores: [],
+                                    listas: [],
+                                })
+                            }
+                            errorGenerico="No se pudo leer el archivo 😕"
+                        >
+                            Elegir archivo
+                        </CargarArchivo>
+                    </div>
+                </section>
             </div>
         );
     };
@@ -117,7 +155,7 @@ const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPed
             />
 
             <div className="segmentado secciones" role="group" aria-label="Sección">
-                {secciones.map(({ valor, texto }) => (
+                {SECCIONES.map(({ valor, texto }) => (
                     <button
                         key={valor}
                         type="button"

@@ -90,7 +90,7 @@ const resumenDe = ({ id, numero, vigencia, cantidad, sinPrecio, version }) => ({
 });
 
 /** Guarda la lista completa y la pone en uso, todo junto: o queda entera o no queda nada. */
-export async function guardarLista({ proveedorId, catalogoId, marca, numero, vigencia, archivo, productos }) {
+export async function guardarLista({ proveedorId, catalogoId, marca, formato, numero, vigencia, archivo, productos }) {
     await comprobarConexion();
 
     const id = idLista({ vigencia, numero });
@@ -115,11 +115,15 @@ export async function guardarLista({ proveedorId, catalogoId, marca, numero, vig
         ...lista,
         partes,
         archivo,
-        ivaIncluido: true,
         cargadaPor: auth.currentUser.email,
         fechaCarga: serverTimestamp(),
     });
-    lote.set(catalogoRef(catalogoId), { proveedorId, marca, listaActiva: resumenDe({ id, ...lista }) });
+    lote.set(catalogoRef(catalogoId), {
+        proveedorId,
+        marca,
+        ...(formato && { formato }), // qué es cada columna, para la próxima lista
+        listaActiva: resumenDe({ id, ...lista }),
+    });
     await lote.commit();
 }
 
@@ -131,15 +135,31 @@ export const activarLista = (catalogoId, listaId) =>
         transaccion.update(catalogoRef(catalogoId), { listaActiva: resumenDe(aObjeto(snap)) });
     });
 
-/** Elimina una lista que no está en uso. */
-export const eliminarLista = (catalogoId, listaId) =>
+/**
+ * Elimina una lista. Los pedidos y faltantes guardan sus propios datos: no cambian.
+ * @param enUso lo que se confirmó. Si es la lista en uso, el catálogo queda sin productos hasta activar otra.
+ */
+export const eliminarLista = (catalogoId, listaId, enUso) =>
     runTransaction(db, async (transaccion) => {
         const [catalogo, lista] = await Promise.all([
             transaccion.get(catalogoRef(catalogoId)),
             transaccion.get(listaRef(catalogoId, listaId)),
         ]);
-        if (catalogo.data()?.listaActiva.id === listaId) throw new Error("La lista está en uso");
+        if ((catalogo.data()?.listaActiva?.id === listaId) !== enUso) throw new Error("La lista en uso cambió");
         if (!lista.exists()) return;
+        if (enUso) transaccion.update(catalogo.ref, { listaActiva: null });
         for (let n = 0; n < lista.data().partes; n++) transaccion.delete(parteRef(catalogoId, listaId, n));
         transaccion.delete(lista.ref);
     });
+
+/** "Tornillos & Cía" → "PROVEEDOR__TORNILLOS-CIA" */
+export const idCatalogo = (proveedorId, marca) =>
+    `${proveedorId}__${marca
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")}`;
+
+/** Quita un catálogo agregado desde la aplicación, cuando ya no tiene listas. */
+export const eliminarCatalogo = (catalogoId) => deleteDoc(catalogoRef(catalogoId));

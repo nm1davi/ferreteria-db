@@ -86,13 +86,13 @@ const AnotarFaltante = ({ proveedor, indice, pendientes }) => {
                             <section className="familia" key={clave}>
                                 <h3 className="familia__titulo">{familia}</h3>
                                 <div className="anotar__medidas">
-                                    {productos.map(({ codigo, descripcion }) => (
+                                    {productos.map(({ codigo, familia: propia, descripcion }) => (
                                         <button
                                             key={codigo}
                                             type="button"
                                             className="producto anotar__producto"
                                             onClick={() =>
-                                                setElegido({ catalogoId, marca, codigo, familia, descripcion })
+                                                setElegido({ catalogoId, marca, codigo, familia: propia, descripcion })
                                             }
                                         >
                                             <span className="producto__medida">{descripcion.split("\n")[0]}</span>
