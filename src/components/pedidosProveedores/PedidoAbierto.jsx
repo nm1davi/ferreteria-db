@@ -8,6 +8,7 @@ import FaltantesDelPedido from "./FaltantesDelPedido";
 import FormularioLinea from "./FormularioLinea";
 import LineaPedido from "./LineaPedido";
 import ModalCondiciones from "./ModalCondiciones";
+import ModalEliminarPedido from "./ModalEliminarPedido";
 import ModalPagina from "./ModalPagina";
 import ResumenPedido from "./ResumenPedido";
 import { CONDICIONES_INICIALES, ESTADO_ORDEN } from "../../constants/ordenes";
@@ -27,7 +28,9 @@ import {
 } from "../../services/ordenesService";
 import { prepararIndice } from "../../utils/buscarProductos";
 import { nombreUsuario, textoMomento } from "../../utils/faltantes";
+import { fechaDeOrden } from "../../utils/ordenes";
 import { contar, textoPrecio } from "../../utils/preciosLista";
+import { useCatalogos } from "../../utils/useCatalogos";
 import { textoCantidad, valorizar } from "../../utils/valorizacion";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
@@ -37,15 +40,15 @@ const claveDe = ({ catalogoId, codigo }) => `${catalogoId}|${codigo}`;
 
 /**
  * Pedido abierto: a la izquierda se busca o se eligen faltantes y a la derecha está el pedido.
- * Cada cambio se guarda solo. `catalogos`: listas en uso, null mientras cargan.
+ * Cada cambio se guarda solo. `condiciones`: { proveedorId: condiciones }, null mientras cargan.
  */
-const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
+const PedidoAbierto = ({ ordenId, condiciones, onVolver }) => {
     const [orden, setOrden] = useState(undefined); // undefined = cargando, null = no existe
     const [fallo, setFallo] = useState(false);
     const [pendientes, setPendientes] = useState([]);
     const [panel, setPanel] = useState(PANEL.BUSCAR);
     const [aMano, setAMano] = useState(null); // texto del producto que se agrega a mano
-    const [ventana, setVentana] = useState(null); // { tipo: "linea", linea } | { tipo: "enviar" | "reabrir" | "condiciones" }
+    const [ventana, setVentana] = useState(null); // { tipo: "linea", linea } | { tipo: "enviar" | "reabrir" | "condiciones" | "eliminar" }
     const [ocupado, setOcupado] = useState(false);
 
     useEffect(
@@ -74,19 +77,16 @@ const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
     }, [sinGuardar]);
 
     const proveedorId = orden?.proveedorId;
-    const propios = useMemo(
-        () => (catalogos ?? []).filter((catalogo) => catalogo.proveedorId === proveedorId),
-        [catalogos, proveedorId]
-    );
-    const indice = useMemo(() => prepararIndice(propios), [propios]);
+    const { cargados } = useCatalogos(proveedorId);
+    const indice = useMemo(() => prepararIndice(cargados ?? []), [cargados]);
     const precios = useMemo(
         () =>
             new Map(
-                propios.flatMap(({ catalogoId, productos }) =>
+                (cargados ?? []).flatMap(({ catalogoId, productos }) =>
                     productos.map(({ codigo, precio }) => [claveDe({ catalogoId, codigo }), precio])
                 )
             ),
-        [propios]
+        [cargados]
     );
     const faltantes = useMemo(
         () => pendientes.filter((faltante) => faltante.proveedorId === proveedorId && !faltante.pedidoId),
@@ -101,14 +101,16 @@ const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
         return mapa;
     }, [orden]);
 
-    if (fallo || orden === null) {
+    // Al eliminarlo desaparece un instante antes de volver a la ficha
+    const eliminando = orden === null && ventana?.tipo === "eliminar";
+    if (fallo || (orden === null && !eliminando)) {
         return (
             <EstadoVacio
                 icono={<CircleAlert size={22} />}
-                titulo={fallo ? "No se pudo cargar el pedido" : `No existe el pedido ${ordenId}`}
+                titulo={fallo ? "No se pudo cargar el pedido" : "Este pedido ya no existe"}
             >
-                <button type="button" className="btn btn--primario" onClick={onVolver}>
-                    Ver los pedidos
+                <button type="button" className="btn btn--primario" onClick={() => onVolver()}>
+                    Volver
                 </button>
             </EstadoVacio>
         );
@@ -222,16 +224,16 @@ const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
         <>
             <header className="pagina-cabecera">
                 <div className="pagina-cabecera__textos">
-                    <button type="button" className="pagina-cabecera__volver pedido__volver" onClick={onVolver}>
+                    <button type="button" className="pagina-cabecera__volver pedido__volver" onClick={() => onVolver(proveedorId)}>
                         <ArrowLeft size={16} />
-                        Pedidos
+                        {orden.proveedorNombre}
                     </button>
                     <h1 className="pagina-cabecera__titulo">
-                        Pedido a {orden.proveedorNombre}
+                        Pedido del {fechaDeOrden(orden)}
                         <ChipOrden estado={orden.estado} />
                     </h1>
                     <p className="pagina-cabecera__descripcion" role="status">
-                        N.º {orden.numero} ·{" "}
+                        {orden.proveedorNombre} ·{" "}
                         {editable
                             ? sinGuardar
                                 ? "Guardando..."
@@ -242,6 +244,14 @@ const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
                 <div className="pagina-cabecera__acciones">
                     {editable ? (
                         <>
+                            <button
+                                type="button"
+                                className="btn btn--secundario"
+                                onClick={() => setVentana({ tipo: "eliminar" })}
+                            >
+                                <Trash2 size={17} />
+                                Eliminar
+                            </button>
                             <button
                                 type="button"
                                 className="btn btn--secundario"
@@ -410,7 +420,15 @@ const PedidoAbierto = ({ ordenId, catalogos, condiciones, onVolver }) => {
             )}
 
             {ventana?.tipo === "condiciones" && (
-                <ModalCondiciones proveedor={proveedor} condiciones={condiciones ?? {}} onCerrar={() => setVentana(null)} />
+                <ModalCondiciones proveedor={proveedor} condiciones={configuradas} onCerrar={() => setVentana(null)} />
+            )}
+
+            {ventana?.tipo === "eliminar" && (
+                <ModalEliminarPedido
+                    orden={orden}
+                    onEliminado={() => onVolver(proveedorId)}
+                    onCerrar={() => setVentana(null)}
+                />
             )}
 
             {(ventana?.tipo === "enviar" || ventana?.tipo === "reabrir") && (

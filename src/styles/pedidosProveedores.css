@@ -219,55 +219,11 @@
 }
 
 /* ---------- Faltantes ---------- */
-.selector-proveedor {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px;
-}
-
-.selector-proveedor .campo {
-    flex: 1 1 260px;
-    max-width: 440px;
-}
-
-.selector-proveedor__select {
-    width: 100%;
-    height: 44px;
-    border-radius: var(--radio-control);
-    font-size: 1rem;
-}
-
-.selector-proveedor__acciones {
-    display: flex;
-    gap: 8px;
-}
-
 .faltantes-columnas {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
     align-items: start;
     gap: 20px;
-}
-
-.proveedores-pendientes {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-    gap: 12px;
-}
-
-.proveedores-pendientes .panel {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 16px 18px;
-    color: var(--texto);
-    text-align: left;
-    cursor: pointer;
-}
-
-.proveedores-pendientes .panel:hover {
-    background: var(--superficie-hover);
 }
 
 .anotar {
@@ -429,6 +385,10 @@
         grid-template-columns: 1fr 1fr;
         align-self: stretch;
     }
+
+    .secciones .segmentado__opcion:first-child:nth-last-child(odd) {
+        grid-column: 1 / -1;
+    }
 }
 
 /* ---------- Formularios en ventanas ---------- */
@@ -458,20 +418,93 @@
     color: var(--rojo);
 }
 
-/* ---------- Pedidos ---------- */
-.ordenes__acciones {
+/* ---------- Índice de proveedores ---------- */
+.proveedores {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.proveedor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 8px 12px;
+    width: 100%;
+    height: 100%;
+    min-height: 56px;
+    padding: 14px 16px;
+    color: var(--texto);
+    text-align: left;
+    cursor: pointer;
+}
+
+.proveedor strong {
+    overflow-wrap: anywhere;
+}
+
+.proveedor:hover,
+.orden:hover {
+    background: var(--superficie-hover);
+}
+
+.proveedor__cantidad {
+    color: var(--texto-2);
+    font-size: var(--texto-sm);
+}
+
+.proveedor__avisos {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    grid-column: 1 / -1;
+    gap: 6px;
+}
+
+.proveedor__avisos:empty {
+    display: none;
+}
+
+.ficha__condiciones {
+    width: min(100%, 480px);
+    padding: 20px 24px;
+}
+
+/* ---------- Pedidos ---------- */
+.ordenes__nuevo {
+    align-self: flex-start;
+}
+
+.ordenes__mes {
+    margin-bottom: 10px;
+    font-size: var(--texto-md);
 }
 
 .ordenes {
     display: grid;
     gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.orden-fila {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.orden__eliminar {
+    width: 44px;
+    height: 44px;
 }
 
 .orden {
     display: flex;
+    flex: 1;
+    min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -480,10 +513,6 @@
     color: var(--texto);
     text-align: left;
     cursor: pointer;
-}
-
-.orden:hover {
-    background: var(--superficie-hover);
 }
 
 .orden small {

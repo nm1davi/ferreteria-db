@@ -1,35 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import { CircleAlert, ClipboardCheck } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import EstadoVacio from "../common/EstadoVacio";
 import Loader from "../common/Loader";
 import AnotarFaltante from "./AnotarFaltante";
 import ListaFaltantes from "./ListaFaltantes";
-import SelectorProveedor from "./SelectorProveedor";
 import { suscribirPendientes } from "../../services/faltantesService";
-import { suscribirProveedores } from "../../services/pedidosService";
 import { prepararIndice } from "../../utils/buscarProductos";
-import { contar } from "../../utils/preciosLista";
 
-const CLAVE_ULTIMO = "faltantes-ultimo-proveedor";
-
-/** `catalogos`: listas en uso, cada una con su `proveedorId`; null mientras se cargan. */
-const Faltantes = ({ catalogos }) => {
-    const [proveedores, setProveedores] = useState(null); // null = cargando
-    const [pendientes, setPendientes] = useState(null); // null = cargando
+/** Faltantes de un proveedor. `catalogos`: sus listas en uso; null mientras se cargan. */
+const Faltantes = ({ proveedor, catalogos }) => {
+    const [todos, setTodos] = useState(null); // pendientes de todos los proveedores; null = cargando
     const [fallo, setFallo] = useState(false);
-    const [proveedorId, setProveedorId] = useState(() => localStorage.getItem(CLAVE_ULTIMO) ?? "");
 
-    useEffect(() => {
-        const alFallar = (error) => {
-            console.error("Error al cargar los faltantes:", error);
-            setFallo(true);
-        };
-        const cancelar = [suscribirProveedores(setProveedores, alFallar), suscribirPendientes(setPendientes, alFallar)];
-        return () => cancelar.forEach((f) => f());
-    }, []);
+    useEffect(
+        () =>
+            suscribirPendientes(setTodos, (error) => {
+                console.error("Error al cargar los faltantes:", error);
+                setFallo(true);
+            }),
+        []
+    );
 
     // Sin conexión, lo anotado se pierde si se cierra la página antes de que se guarde
-    const haySinGuardar = (pendientes ?? []).some(({ sinGuardar }) => sinGuardar);
+    const haySinGuardar = (todos ?? []).some(({ sinGuardar }) => sinGuardar);
     useEffect(() => {
         if (!haySinGuardar) return;
         const avisar = (e) => e.preventDefault();
@@ -37,24 +30,11 @@ const Faltantes = ({ catalogos }) => {
         return () => window.removeEventListener("beforeunload", avisar);
     }, [haySinGuardar]);
 
-    const indice = useMemo(
-        () => prepararIndice((catalogos ?? []).filter((catalogo) => catalogo.proveedorId === proveedorId)),
-        [catalogos, proveedorId]
+    const indice = useMemo(() => prepararIndice(catalogos ?? []), [catalogos]);
+    const pendientes = useMemo(
+        () => (todos ?? []).filter(({ proveedorId }) => proveedorId === proveedor.id),
+        [todos, proveedor.id]
     );
-
-    const porProveedor = useMemo(() => {
-        const grupos = new Map();
-        (pendientes ?? []).forEach((faltante) => {
-            if (!grupos.has(faltante.proveedorId)) grupos.set(faltante.proveedorId, []);
-            grupos.get(faltante.proveedorId).push(faltante);
-        });
-        return grupos;
-    }, [pendientes]);
-
-    const elegir = (id) => {
-        setProveedorId(id);
-        localStorage.setItem(CLAVE_ULTIMO, id);
-    };
 
     if (fallo) {
         return (
@@ -65,7 +45,7 @@ const Faltantes = ({ catalogos }) => {
             />
         );
     }
-    if (!proveedores || !pendientes) {
+    if (!todos) {
         return (
             <div className="loader-pantalla">
                 <Loader />
@@ -73,46 +53,11 @@ const Faltantes = ({ catalogos }) => {
         );
     }
 
-    const proveedor = proveedores.find(({ id }) => id === proveedorId);
-    const conPendientes = proveedores.filter(({ id }) => porProveedor.has(id));
-
     return (
-        <>
-            <SelectorProveedor
-                proveedores={proveedores}
-                proveedorId={proveedor?.id ?? ""}
-                cantidades={new Map([...porProveedor].map(([id, lista]) => [id, lista.length]))}
-                onElegir={elegir}
-            />
-
-            {proveedor ? (
-                <div className="faltantes-columnas" key={proveedor.id}>
-                    <AnotarFaltante
-                        proveedor={proveedor}
-                        indice={indice}
-                        pendientes={porProveedor.get(proveedor.id) ?? []}
-                    />
-                    <ListaFaltantes proveedor={proveedor} pendientes={porProveedor.get(proveedor.id) ?? []} />
-                </div>
-            ) : conPendientes.length > 0 ? (
-                <div className="proveedores-pendientes">
-                    {conPendientes.map(({ id, nombre }) => (
-                        <button key={id} type="button" className="panel" onClick={() => elegir(id)}>
-                            <strong>{nombre}</strong>
-                            <span className="familia__origen">
-                                {contar(porProveedor.get(id).length, "faltante pendiente", "faltantes pendientes")}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            ) : (
-                <EstadoVacio
-                    icono={<ClipboardCheck size={22} />}
-                    titulo="No hay faltantes pendientes"
-                    texto="Elegí un proveedor para anotar el primero."
-                />
-            )}
-        </>
+        <div className="faltantes-columnas">
+            <AnotarFaltante proveedor={proveedor} indice={indice} pendientes={pendientes} />
+            <ListaFaltantes proveedor={proveedor} pendientes={pendientes} />
+        </div>
     );
 };
 

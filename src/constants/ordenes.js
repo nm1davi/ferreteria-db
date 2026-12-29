@@ -1,6 +1,6 @@
 // "PEDIDOS-PROVEEDORES" ya es de Trazabilidad: acá se guardan los pedidos que se confeccionan
 export const COLECCION_ORDENES = "ORDENES-PROVEEDORES";
-export const COLECCION_CONTADORES = "CONTADORES-PROVEEDORES"; // un documento por año
+export const COLECCION_CONTADORES = "CONTADORES-PROVEEDORES"; // cantidad de pedidos por proveedor
 export const COLECCION_CONDICIONES = "CONDICIONES-PROVEEDORES"; // un documento por proveedor
 
 export const ESTADO_ORDEN = Object.freeze({

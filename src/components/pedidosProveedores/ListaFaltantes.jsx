@@ -17,7 +17,7 @@ import { notificarError, notificarExito } from "../../utils/notificaciones";
 const ETIQUETA = { [ESTADO_FALTANTE.ATENDIDO]: "Atendido", [ESTADO_FALTANTE.DESCARTADO]: "Descartado" };
 
 const Faltante = ({ faltante, children }) => {
-    const { cantidad, observaciones, creadoPor, fechaCreacion, sinGuardar, estado, movimientos, pedidoId } = faltante;
+    const { cantidad, observaciones, creadoPor, fechaCreacion, sinGuardar, estado, movimientos, pedidoId, pedidoFecha } = faltante;
     const cierre = estado === ESTADO_FALTANTE.PENDIENTE ? null : movimientos.at(-1);
     return (
         <li className="faltante">
@@ -36,7 +36,13 @@ const Faltante = ({ faltante, children }) => {
                 )}
             </div>
             <div className="faltante__acciones">
-                {pedidoId && !cierre ? <span className="chip chip--abierto">En el pedido {pedidoId}</span> : children}
+                {pedidoId && !cierre ? (
+                    <span className="chip chip--abierto">
+                        {pedidoFecha ? `En el pedido del ${pedidoFecha}` : "En un pedido"}
+                    </span>
+                ) : (
+                    children
+                )}
             </div>
         </li>
     );
@@ -133,7 +139,7 @@ const ListaFaltantes = ({ proveedor, pendientes }) => {
     return (
         <section className="panel">
             <div className="panel__cabecera faltantes__cabecera">
-                <h2 className="panel__titulo">Faltantes de {proveedor.nombre}</h2>
+                <h2 className="panel__titulo">Faltantes</h2>
                 <div className="segmentado" role="group" aria-label="Ver faltantes">
                     {[false, true].map((valor) => (
                         <button
