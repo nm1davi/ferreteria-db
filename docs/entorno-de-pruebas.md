@@ -3,7 +3,7 @@
 | Entorno | Dónde corre | Base de datos | Indicador |
 | --- | --- | --- | --- |
 | **Desarrollo** | `npm run pruebas`, en la computadora | Emuladores locales, datos ficticios | DESARROLLO |
-| **Pruebas** | Preview de Vercel (cualquier rama que no sea `main`) | Proyecto de Firebase `…-pruebas` | PRUEBAS |
+| **Pruebas** | Preview de Vercel (cualquier rama que no sea `main`) | Proyecto de Firebase `dh-ferreteria-pruebas` | PRUEBAS |
 | **Producción** | `main` | Proyecto real | ninguno |
 
 ## Desarrollo local
@@ -45,6 +45,8 @@ npm test -- --watchAll=false   # reglas de aislamiento
 > `serviceAccountKey.json`. No usarlos para pruebas.
 
 ## Configurar Pruebas en la nube
+
+Ya está configurado con el proyecto `dh-ferreteria-pruebas`. Pasos, por si hay que rehacerlo:
 
 Firebase, con un proyecto nuevo en el plan gratuito Spark:
 
