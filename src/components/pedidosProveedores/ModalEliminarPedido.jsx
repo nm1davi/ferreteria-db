@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import ModalPagina from "./ModalPagina";
+import { ESTADO_ORDEN } from "../../constants/ordenes";
 import { eliminarOrden, mensajeDeError } from "../../services/ordenesService";
 import { fechaDeOrden } from "../../utils/ordenes";
 import { contar } from "../../utils/preciosLista";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
-/** Confirma la eliminación de un pedido en preparación. */
+/** Confirma la eliminación de un pedido. Si ya se envió, pide una segunda confirmación. */
 const ModalEliminarPedido = ({ orden, onEliminado, onCerrar }) => {
     const [eliminando, setEliminando] = useState(false);
+    const enviado = orden.estado === ESTADO_ORDEN.ENVIADO;
+    const [segunda, setSegunda] = useState(false);
+    const falta = enviado && !segunda; // todavía hay que confirmar una vez más
     const faltantes = orden.lineas.flatMap((linea) => linea.faltantes).length;
 
     const confirmar = async () => {
@@ -28,26 +32,41 @@ const ModalEliminarPedido = ({ orden, onEliminado, onCerrar }) => {
         <ModalPagina
             icono={<Trash2 size={24} />}
             tono="peligro"
-            titulo="¿Eliminar pedido?"
+            titulo={segunda ? "Confirmá otra vez" : enviado ? "¿Eliminar un pedido enviado?" : "¿Eliminar pedido?"}
             onCerrar={() => !eliminando && onCerrar()}
             acciones={
                 <>
                     <button className="btn btn--secundario" onClick={onCerrar} disabled={eliminando}>
                         Cancelar
                     </button>
-                    <button className="btn btn--peligro" onClick={confirmar} disabled={eliminando}>
-                        {eliminando ? "Eliminando..." : "Eliminar"}
+                    {/* Con `key` son dos botones distintos: un doble toque no confirma las dos veces */}
+                    <button
+                        key={falta ? "continuar" : "eliminar"}
+                        className="btn btn--peligro"
+                        onClick={falta ? () => setSegunda(true) : confirmar}
+                        disabled={eliminando}
+                    >
+                        {falta ? "Continuar" : eliminando ? "Eliminando..." : segunda ? "Eliminar definitivamente" : "Eliminar"}
                     </button>
                 </>
             }
         >
-            <p className="modal__texto">
-                Pedido del <strong>{fechaDeOrden(orden)}</strong> a {orden.proveedorNombre}, con{" "}
-                {contar(orden.lineas.length, "producto", "productos")}.{" "}
-                {faltantes > 0 &&
-                    `${contar(faltantes, "faltante vuelve", "faltantes vuelven")} a pendientes. `}
-                Esta acción no se puede deshacer.
-            </p>
+            {segunda ? (
+                <p className="modal__texto">
+                    Se borra el pedido enviado del <strong>{fechaDeOrden(orden)}</strong> a {orden.proveedorNombre}. No se
+                    puede deshacer.
+                </p>
+            ) : (
+                <p className="modal__texto">
+                    Pedido del <strong>{fechaDeOrden(orden)}</strong> a {orden.proveedorNombre}, con{" "}
+                    {contar(orden.lineas.length, "producto", "productos")}.{" "}
+                    {enviado && "Se pierden su detalle y sus precios. "}
+                    {faltantes > 0 && `${contar(faltantes, "faltante vuelve", "faltantes vuelven")} a pendientes. `}
+                    {enviado
+                        ? "Si la mercadería ya llegó o está en camino, conviene conservarlo."
+                        : "Esta acción no se puede deshacer."}
+                </p>
+            )}
         </ModalPagina>
     );
 };

@@ -2,8 +2,11 @@ import { formatearFechaIso, hoyArgentina } from "./diasHabiles";
 
 const MESES = "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split(" ");
 
-/** Fecha del pedido en Argentina, "aaaa-mm-dd". Recién creado, el servidor todavía no la devolvió: es hoy. */
-export const fechaIsoDeOrden = ({ fechaCreacion }) => hoyArgentina(fechaCreacion?.toDate());
+/**
+ * Fecha del pedido, "aaaa-mm-dd": la que se eligió al revisarlo o, si no, la de creación en Argentina.
+ * Recién creado, el servidor todavía no la devolvió: es hoy.
+ */
+export const fechaIsoDeOrden = ({ fecha, fechaCreacion }) => fecha || hoyArgentina(fechaCreacion?.toDate());
 
 /** "29/12/2026": así se identifica un pedido en pantalla */
 export const fechaDeOrden = (orden) => formatearFechaIso(fechaIsoDeOrden(orden));
@@ -13,7 +16,7 @@ export function agruparPorMes(ordenes) {
     const momento = ({ fechaCreacion }) => fechaCreacion?.toMillis() ?? Number.MAX_SAFE_INTEGER;
     const meses = new Map();
     [...ordenes]
-        .sort((a, b) => momento(b) - momento(a))
+        .sort((a, b) => fechaIsoDeOrden(b).localeCompare(fechaIsoDeOrden(a)) || momento(b) - momento(a))
         .forEach((orden) => {
             const clave = fechaIsoDeOrden(orden).slice(0, 7);
             if (!meses.has(clave)) {

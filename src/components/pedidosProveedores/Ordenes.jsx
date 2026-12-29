@@ -34,17 +34,15 @@ const Orden = ({ orden, onAbrir, onEliminar }) => {
                     <strong>{textoPrecio(total)}</strong>
                 </span>
             </button>
-            {orden.estado === ESTADO_ORDEN.EN_PREPARACION && (
-                <button
-                    type="button"
-                    className="btn-icono btn-icono--peligro orden__eliminar"
-                    onClick={() => onEliminar(orden)}
-                    title="Eliminar pedido"
-                    aria-label={`Eliminar el pedido del ${fecha}`}
-                >
-                    <Trash2 size={18} />
-                </button>
-            )}
+            <button
+                type="button"
+                className="btn-icono btn-icono--peligro orden__eliminar"
+                onClick={() => onEliminar(orden)}
+                title="Eliminar pedido"
+                aria-label={`Eliminar el pedido del ${fecha}`}
+            >
+                <Trash2 size={18} />
+            </button>
         </li>
     );
 };

@@ -21,6 +21,7 @@ import {
     CONDICIONES_INICIALES,
     ESTADO_ORDEN,
 } from "../constants/ordenes";
+import { formatearFechaIso } from "../utils/diasHabiles";
 import { fechaDeOrden } from "../utils/ordenes";
 import { redondearCantidad } from "../utils/valorizacion";
 
@@ -55,6 +56,7 @@ function aOrden(d) {
         envio,
         lineas: aLineas(enviado ? envio.lineas : lineas),
         condiciones: enviado ? envio.condiciones : condiciones,
+        despacho: (enviado ? envio.despacho : datos.despacho) ?? "",
         sinGuardar: d.metadata.hasPendingWrites,
     };
 }
@@ -136,6 +138,7 @@ export const crearOrden = (proveedor) => {
             proveedorNombre: proveedor.nombre,
             estado: ESTADO_ORDEN.EN_PREPARACION,
             condiciones: { descuento, ivaIncluido },
+            despacho: "",
             lineas: {},
             envio: null,
             movimientos: [],
@@ -209,6 +212,8 @@ export const actualizarLinea = (orden, lineaId, campos) => actualizar(orden.id, 
 export const actualizarCondiciones = (orden, { descuento, ivaIncluido }) =>
     actualizar(orden.id, { "condiciones.descuento": descuento, "condiciones.ivaIncluido": ivaIncluido });
 
+export const actualizarDespacho = (orden, despacho) => actualizar(orden.id, { despacho });
+
 /** @param cambios [{ id, precio }] líneas cuyo precio de lista cambió */
 export const actualizarPrecios = (orden, cambios) =>
     actualizar(orden.id, Object.assign({}, ...cambios.map(({ id, precio }) => enLinea(id, { precio }))));
@@ -277,14 +282,13 @@ export function quitarLinea(orden, linea) {
     });
 }
 
-/** Elimina un pedido en preparación. Sus faltantes vuelven a estar disponibles. */
-export const eliminarOrden = (orden) =>
+/** Cambia la fecha del pedido (aaaa-mm-dd), también en sus faltantes, que la muestran. */
+export const cambiarFecha = (orden, fecha) =>
     runTransaction(db, async (transaccion) => {
-        const datos = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
-        const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(datos.lineas));
-        transaccion.delete(ordenRef(orden.id));
-        if (!esNumerada(datos)) contarOrden(transaccion, datos.proveedorId, -1);
-        liberar(transaccion, faltantes);
+        const { lineas } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(lineas));
+        transaccion.update(ordenRef(orden.id), { fecha, ...quienYCuando() });
+        faltantes.forEach((ref) => transaccion.update(ref, { pedidoFecha: formatearFechaIso(fecha) }));
     });
 
 const movimiento = (estado, extra) => ({
@@ -294,17 +298,57 @@ const movimiento = (estado, extra) => ({
     ...extra,
 });
 
+/** Vuelve a dejar pendientes los faltantes que se habían dado por atendidos. */
+const reactivar = (transaccion, faltantes, motivo, extra) =>
+    faltantes.forEach((ref) =>
+        transaccion.update(ref, {
+            estado: ESTADO_FALTANTE.PENDIENTE,
+            movimientos: arrayUnion(movimiento(ESTADO_FALTANTE.PENDIENTE, { motivo })),
+            ...extra,
+        })
+    );
+
+/**
+ * Elimina un pedido, enviado o en preparación. Sus faltantes vuelven a pendientes.
+ * No toca Trazabilidad: si algún día el pedido tiene un registro ahí, se revisa desde ese módulo.
+ */
+export const eliminarOrden = (orden) =>
+    runTransaction(db, async (transaccion) => {
+        // Si cambió de estado, lo que se confirmó ya no es lo que se eliminaría
+        const datos = await leerOrden(transaccion, orden.id, orden.estado);
+        const enviado = orden.estado === ESTADO_ORDEN.ENVIADO;
+        const faltantes = await leerFaltantes(
+            transaccion,
+            orden.id,
+            faltantesDe(enviado ? datos.envio.lineas : datos.lineas)
+        );
+        transaccion.delete(ordenRef(orden.id));
+        if (!esNumerada(datos)) contarOrden(transaccion, datos.proveedorId, -1);
+        if (enviado) {
+            reactivar(transaccion, faltantes, `Se eliminó el pedido enviado del ${fechaDeOrden(orden)}`, {
+                pedidoId: null,
+                pedidoFecha: null,
+            });
+        } else {
+            liberar(transaccion, faltantes);
+        }
+    });
+
 /** Confirma el envío: congela precios y condiciones, y da por atendidos los faltantes. */
 export const enviarOrden = (orden) =>
     runTransaction(db, async (transaccion) => {
-        const { lineas, condiciones } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
+        const { lineas, condiciones, despacho = "" } = await leerOrden(
+            transaccion,
+            orden.id,
+            ESTADO_ORDEN.EN_PREPARACION
+        );
         const validas = Object.fromEntries(aLineas(lineas).map(({ id, ...linea }) => [id, linea]));
         if (!Object.keys(validas).length) throw new ErrorDePedido("El pedido no tiene productos");
 
         const faltantes = await leerFaltantes(transaccion, orden.id, faltantesDe(validas));
         transaccion.update(ordenRef(orden.id), {
             estado: ESTADO_ORDEN.ENVIADO,
-            envio: { lineas: validas, condiciones, fecha: Timestamp.now(), usuario: auth.currentUser.email },
+            envio: { lineas: validas, condiciones, despacho, fecha: Timestamp.now(), usuario: auth.currentUser.email },
             movimientos: arrayUnion(movimiento(ESTADO_ORDEN.ENVIADO)),
             ...quienYCuando(),
         });
@@ -325,16 +369,10 @@ export const reabrirOrden = (orden) =>
             estado: ESTADO_ORDEN.EN_PREPARACION,
             lineas: envio.lineas,
             condiciones: envio.condiciones,
+            despacho: envio.despacho ?? "",
             envio: null,
             movimientos: arrayUnion(movimiento(ESTADO_ORDEN.EN_PREPARACION)),
             ...quienYCuando(),
         });
-        faltantes.forEach((ref) =>
-            transaccion.update(ref, {
-                estado: ESTADO_FALTANTE.PENDIENTE,
-                movimientos: arrayUnion(
-                    movimiento(ESTADO_FALTANTE.PENDIENTE, { motivo: `Se reabrió el pedido del ${fechaDeOrden(orden)}` })
-                ),
-            })
-        );
+        reactivar(transaccion, faltantes, `Se reabrió el pedido del ${fechaDeOrden(orden)}`);
     });

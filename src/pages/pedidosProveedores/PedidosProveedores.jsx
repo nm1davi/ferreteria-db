@@ -13,7 +13,7 @@ import "../../styles/pedidosProveedores.css";
 
 /**
  * Índice de proveedores → ficha del proveedor → pedido.
- * Lo que está abierto queda en la dirección (?proveedor=&seccion= o ?proveedor=&pedido=):
+ * Lo que está abierto queda en la dirección (?proveedor=&seccion= o ?proveedor=&pedido=&revisar=):
  * así se conserva al recargar y funciona el botón de volver del navegador.
  */
 const PedidosProveedores = () => {
@@ -50,6 +50,14 @@ const PedidosProveedores = () => {
                     key={ordenId}
                     ordenId={ordenId}
                     condiciones={condiciones}
+                    revisando={parametros.has("revisar")}
+                    onRevisar={(revisar) =>
+                        setParametros({
+                            ...(proveedorId && { proveedor: proveedorId }),
+                            pedido: ordenId,
+                            ...(revisar && { revisar: "1" }),
+                        })
+                    }
                     onVolver={(id = proveedorId) => abrirProveedor(id)}
                 />
             );

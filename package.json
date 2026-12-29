@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "fflate": "^0.8.2",
     "firebase": "^12.4.0",
     "jspdf": "^3.0.4",
     "jspdf-autotable": "^5.0.2",

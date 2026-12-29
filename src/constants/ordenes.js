@@ -2,6 +2,7 @@
 export const COLECCION_ORDENES = "ORDENES-PROVEEDORES";
 export const COLECCION_CONTADORES = "CONTADORES-PROVEEDORES"; // cantidad de pedidos por proveedor
 export const COLECCION_CONDICIONES = "CONDICIONES-PROVEEDORES"; // un documento por proveedor
+export const COLECCION_CONFIGURACION = "CONFIGURACION-PROVEEDORES";
 
 export const ESTADO_ORDEN = Object.freeze({
     EN_PREPARACION: "en-preparacion",
@@ -19,4 +20,12 @@ export const CONDICIONES_INICIALES = Object.freeze({
     ivaIncluido: true,
     presupuestoMinimo: null,
     presupuestoMaximo: null,
+});
+
+/** Hasta que se configuran. El contacto se carga desde la aplicación: el repositorio es público. */
+export const ENVIOS_INICIALES = Object.freeze({
+    medios: ["Expreso del Sol", "Expreso Luján", "Andreani", "Despacho propio"],
+    direccion: "",
+    telefono: "",
+    correo: "",
 });
