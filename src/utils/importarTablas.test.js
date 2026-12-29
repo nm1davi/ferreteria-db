@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { Blob } from "buffer";
 import { strToU8, zipSync } from "fflate";
 import { buscarProductos, prepararIndice } from "./buscarProductos";
 import { desdoblar, evaluarLectura, interpretarTabla, leerPrecio, sugerirFormato } from "./interpretarTabla";
@@ -94,7 +95,7 @@ test("respeta el formato guardado solo si la estructura es la misma", () => {
     expect(distinta.formato).toMatchObject({ estructuraDistinta: true, columnas: ["codigo", "descripcion", "precio", ""] });
 });
 
-test("lee xlsx: textos compartidos, ceros a la izquierda, dólares, fechas y hojas ocultas", () => {
+test("lee xlsx: textos compartidos, ceros a la izquierda, dólares, fechas y hojas ocultas", async () => {
     const hoja = `<worksheet><cols><col min="1"/></cols><sheetData>
         <row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="inlineStr"><is><t>A &amp; B</t></is></c></row>
         <row r="2"><c r="A2" s="1"><v>77</v></c><c r="B2"/><c r="C2" s="2"><v>9.5</v></c><c r="D2" s="3"><v>47515</v></c></row>
@@ -107,10 +108,11 @@ test("lee xlsx: textos compartidos, ceros a la izquierda, dólares, fechas y hoj
                 "xl/sharedStrings.xml": `<sst><si><r><t>Có</t></r><r><t>digo</t></r></si></sst>`,
                 "xl/styles.xml": `<styleSheet><numFmts><numFmt numFmtId="170" formatCode="00000"/><numFmt numFmtId="171" formatCode="[$USD] 0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="170"/><xf numFmtId="171"/><xf numFmtId="14"/></cellXfs></styleSheet>`,
                 "xl/worksheets/sheet1.xml": hoja,
+                "xl/media/foto.jpg": "no se lee",
             }).map(([nombre, xml]) => [nombre, strToU8(xml)])
         )
     );
-    expect(leerXlsx(bytes)).toEqual([
+    expect(await leerXlsx(new Blob([bytes]))).toEqual([
         { nombre: "Lista", filas: [["Código", "", "A & B"], ["00077", "", "U$S 9.5", "2030-02-01"]] },
     ]);
 });

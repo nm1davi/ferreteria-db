@@ -152,6 +152,7 @@ const FichaProveedor = ({ proveedor, condiciones, seccion, onSeccion, onAbrirPed
                 descripcion={total ? `${contar(total, "producto", "productos")} en las listas en uso` : undefined}
                 volverA="/pedidos-proveedores"
                 volverTexto="Proveedores"
+                extra={proveedor.oculto && <span className="chip">Oculto</span>}
             />
 
             <div className="segmentado secciones" role="group" aria-label="Sección">

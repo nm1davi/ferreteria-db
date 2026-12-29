@@ -1,10 +1,12 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
+import { leerZip } from "./leerZip";
 
 /**
  * Lee planillas .xlsx y .csv como tablas de celdas. Cada celda es un texto o un número.
  * Solo toma valores: no ejecuta fórmulas ni macros.
  */
 const MAXIMO_DESCOMPRIMIDO = 150 * 1024 * 1024;
+export class PlanillaEnorme extends Error {}
 const MAXIMO_COLUMNAS = 60;
 
 const ENTIDADES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -74,17 +76,15 @@ function leerCelda({ atributos, contenido }, compartidos, formatos) {
 }
 
 /** @returns [{ nombre, filas: [[celda]] }] las hojas visibles, en orden */
-export function leerXlsx(bytes) {
+export async function leerXlsx(archivo) {
     let total = 0;
-    const archivos = unzipSync(bytes, {
-        filter: ({ name, originalSize }) => {
-            if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/i.test(name)) {
-                return false;
-            }
-            total += originalSize;
-            if (total > MAXIMO_DESCOMPRIMIDO) throw new Error("La planilla es demasiado grande");
-            return true;
-        },
+    const archivos = await leerZip(archivo, ({ nombre, tamanio }) => {
+        if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/i.test(nombre)) {
+            return false;
+        }
+        total += tamanio;
+        if (total > MAXIMO_DESCOMPRIMIDO) throw new PlanillaEnorme();
+        return true;
     });
     const leer = (nombre) => {
         const clave = Object.keys(archivos).find((archivo) => archivo.toLowerCase() === nombre.toLowerCase());

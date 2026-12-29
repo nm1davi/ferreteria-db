@@ -2,21 +2,31 @@ import { useState } from "react";
 import { Truck } from "lucide-react";
 import ModalPagina from "./ModalPagina";
 import { crearProveedor, normalizarNombreProveedor } from "../../services/pedidosService";
+import { claveDeNombre } from "../../utils/nombres";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
 /** Agrega un proveedor a la lista que comparte con Trazabilidad. */
-const ModalProveedor = ({ onListo, onCerrar }) => {
+const ModalProveedor = ({ proveedores, onListo, onCerrar }) => {
     const [nombre, setNombre] = useState("");
     const [guardando, setGuardando] = useState(false);
 
     const agregar = async (e) => {
         e.preventDefault();
         if (!/[\p{L}\p{N}]/u.test(nombre)) return notificarError("Ingresá el nombre del proveedor");
+        // Un proveedor renombrado conserva su ID anterior: hay que buscar por nombre para no duplicarlo
+        const existente = proveedores.find((otro) => claveDeNombre(otro.nombre) === claveDeNombre(nombre));
+        if (existente) {
+            notificarExito(`"${existente.nombre}" ya existía${existente.oculto ? " y está oculto" : ""}`);
+            return onListo(existente.id);
+        }
         setGuardando(true);
         try {
             const proveedor = await crearProveedor(nombre);
+            const actual = proveedores.find(({ id }) => id === proveedor.id)?.nombre;
             notificarExito(
-                proveedor.creado ? `Proveedor "${proveedor.nombre}" agregado ✅` : `"${proveedor.nombre}" ya existía`
+                proveedor.creado
+                    ? `Proveedor "${proveedor.nombre}" agregado ✅`
+                    : `"${proveedor.nombre}" es el nombre anterior de "${actual}"`
             );
             onListo(proveedor.id);
         } catch (error) {

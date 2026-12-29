@@ -10,15 +10,19 @@ const ANCHO = 210;
 const ALTO = 297;
 const MARGEN = 16;
 const UTIL = ANCHO - MARGEN * 2;
-const PIE = 17;
+const PIE = 21; // espacio reservado abajo de la tabla
 const DERECHA = ANCHO - MARGEN;
+const FRANJA = 122; // ancho de la franja con el proveedor
+const FRANJA_Y = 49;
+const FRANJA_ALTO = 25;
+const DATOS = 150; // columna de la fecha y el despacho
 
 const MARINO = "#000945";
 const AZUL = "#087EA4";
 const TEXTO = "#172B4D";
-const GRIS = "#4B5870";
-const LINEA = "#D8DEE6";
-const FRIO = "#F5F7F9";
+const GRIS = "#5A677E";
+const CELESTE = "#B9C6DC";
+const FRIO = "#F4F6F9";
 
 const REEMPLAZOS = { "″": '"', "′": "'", "→": "-", "≥": ">=", "≤": "<=", "‐": "-", "‑": "-", "—": "–", "\t": " " };
 const SIN_LETRA = /[^\u0020-\u007e\u00a0-\u017eΩμ–‘’“”•…⁄€∅−]/gu;
@@ -30,6 +34,14 @@ const imprimible = (texto) =>
         .replace(/[⅐-⅞]/g, (fraccion) => fraccion.normalize("NFKC"))
         .replace(/\p{Extended_Pictographic}\uFE0F?/gu, (simbolo) => (simbolo.charCodeAt(0) < 256 ? simbolo : ""))
         .replace(SIN_LETRA, "?");
+
+const ESTILO_DE_COLUMNA = [
+    { font: "Manrope800", textColor: MARINO },
+    { font: "Manrope600", textColor: AZUL },
+    {},
+    { font: "Manrope600", textColor: MARINO },
+    {},
+];
 
 /**
  * PDF de un pedido, con el diseño corporativo aprobado. La vista previa dibuja este mismo archivo.
@@ -67,12 +79,6 @@ export function crearPdfPedido({ proveedor: nombre, fecha: fechaIso, despacho, c
         usar(peso, tamanio);
         return pdf.getTextWidth(texto);
     };
-    const filete = (y, color, grosor) => {
-        pdf.setDrawColor(color);
-        pdf.setLineWidth(grosor);
-        pdf.line(MARGEN, y, DERECHA, y);
-    };
-
     // El logotipo se dibuja con sus trazos originales: solo se escala, en proporción
     const dibujarLogo = (x, y, ancho) => {
         const puntos = 72 / 25.4;
@@ -95,103 +101,106 @@ export function crearPdfPedido({ proveedor: nombre, fecha: fechaIso, despacho, c
         salida("Q");
     };
 
-    // Trama hexagonal de la marca, en la esquina libre de la cabecera
-    const dibujarTrama = () => {
-        const w = 15;
-        const h = (w * 48.5) / 56;
-        pdf.setDrawColor("#E6E7ED");
-        pdf.setLineWidth(0.3);
-        [[1, 0], [2, 0], [3, 0], [2, 1], [3, 1]].forEach(([columna, fila]) => {
-            const x = ANCHO - 4 * w + 6 + columna * w;
-            const lados = [[w / 2, 0], [w / 4, h / 2], [-w / 4, h / 2], [-w / 2, 0], [-w / 4, -h / 2]];
-            pdf.lines(lados, x + w / 4, -4 + fila * h, [1, 1], "S", true);
-        });
+    /** Figura rellena con los lados inclinados a 60°, como el hexágono de la marca */
+    const pintarFranja = (desde, hasta, y, alto, color, cortes = 2) => {
+        const inclinacion = alto / Math.sqrt(3);
+        pdf.setFillColor(color);
+        pdf.lines(
+            [[hasta - desde, 0], [inclinacion, alto], [desde - hasta - (cortes === 1 ? inclinacion : 0), 0]],
+            desde,
+            y,
+            [1, 1],
+            "F",
+            true
+        );
+    };
+    const dibujarFranja = (y, alto) => {
+        pintarFranja(0, FRANJA, y, alto, MARINO, 1); // nace en el borde de la hoja
+        pintarFranja(FRANJA + 4.2, FRANJA + 5.8, y, alto, AZUL);
+    };
+
+    /** Achica el texto lo necesario y, si aun así no entra, lo reparte en dos renglones */
+    const ajustar = (texto, ancho, peso, tamanio, minimo) => {
+        let actual = tamanio;
+        while (actual > minimo && medir(texto, peso, actual) > ancho) actual -= 0.5;
+        const repartir = () => {
+            usar(peso, actual);
+            return pdf.splitTextToSize(texto, ancho);
+        };
+        let renglones = repartir();
+        while (renglones.length > 2 && actual > 5) {
+            actual -= 0.5;
+            renglones = repartir();
+        }
+        return { renglones, tamanio: actual };
     };
 
     // ---------- Cabecera de la primera página ----------
-    dibujarTrama();
-    dibujarLogo(MARGEN, 12, 52);
-    escribir("Pedido a proveedor", MARGEN, 42.5, 800, 20, MARINO);
-    filete(47, AZUL, 0.7);
-
-    let finCabecera = 0;
-    const bloque = (x, ancho, rotulo, valor, detalles = []) => {
-        escribir(rotulo, x, 53, 400, 8, GRIS);
-        let y = 58.2;
-        const parrafo = (texto, peso, tamanio, color, alto) => {
-            usar(peso, tamanio);
-            pdf.splitTextToSize(texto, ancho).forEach((renglon) => {
-                escribir(renglon, x, y, peso, tamanio, color);
-                y += alto;
-            });
-        };
-        parrafo(valor, 600, 11, MARINO, 4.8);
-        detalles.forEach((detalle) => parrafo(detalle, 400, 8.5, TEXTO, 4.1));
-        finCabecera = Math.max(finCabecera, y);
-    };
-    bloque(MARGEN, 46, "Proveedor", proveedor);
-    bloque(MARGEN + 50, 26, "Fecha", fecha);
-    bloque(MARGEN + 78, 39, "Despacho", imprimible(despacho));
-    bloque(
-        MARGEN + 121,
-        UTIL - 121,
-        "Solicita",
-        EMPRESA,
-        [direccion, telefono, correo].filter(Boolean).map(imprimible)
+    dibujarLogo(MARGEN, 12, 82);
+    dibujarFranja(FRANJA_Y, FRANJA_ALTO);
+    escribir("Proveedor", MARGEN, FRANJA_Y + 7.6, 400, 8.4, CELESTE);
+    const titulo = ajustar(proveedor, FRANJA - MARGEN - 2, 800, 24, 15);
+    titulo.renglones.forEach((renglon, i) =>
+        escribir(renglon, MARGEN - 0.3, FRANJA_Y + (titulo.renglones.length > 1 ? 14.4 + i * 6.4 : 18.6), 800, titulo.tamanio, "#FFFFFF")
+    );
+    escribir("Fecha", DATOS, FRANJA_Y + 4.4, 400, 8.2, GRIS);
+    escribir(fecha, DATOS, FRANJA_Y + 9.8, 600, 11.2, MARINO);
+    escribir("Despacho", DATOS, FRANJA_Y + 17.6, 400, 8.2, GRIS);
+    const medio = ajustar(imprimible(despacho), DERECHA - DATOS, 600, 11.2, 9);
+    medio.renglones.forEach((renglon, i) =>
+        escribir(renglon, DATOS, FRANJA_Y + (medio.renglones.length > 1 ? 21.8 : 23) + i * 3.8, 600, medio.tamanio, MARINO)
     );
 
     // ---------- Tabla: columnas según el contenido; el detalle toma lo que queda ----------
     const RELLENO = 2.6;
-    const anchoDe = (titulo, valores, minimo, maximo) =>
+    const anchoDe = (titulo, valores, peso, minimo, maximo) =>
         Math.min(
             maximo,
             Math.max(
                 minimo,
                 medir(titulo, 600, 9) + RELLENO * 2 + 0.6,
-                ...valores.map((valor) => medir(valor, 400, 9) + RELLENO * 2 + 0.6)
+                ...valores.map((valor) => medir(valor, peso, 9) + RELLENO * 2 + 0.6)
             )
         );
     // Juegos y exhibidores: su contenido ocupa el ancho de dos columnas
     const esLargo = ({ medida }) => medida.length > 90;
 
-    const titulos = ["Cant.", "Descripción", "Medida", "Código"];
+    const titulos = ["Cant.", "Código", "Descripción", "Medida"];
     const anchos = [
-        anchoDe("Cant.", items.map((i) => i.cantidad), 15, 34),
+        anchoDe("Cant.", items.map((i) => i.cantidad), 800, 17, 34),
+        anchoDe("Código", items.map((i) => i.codigo), 600, 31, 44),
         0,
         0,
-        anchoDe("Código", items.map((i) => i.codigo), 26, 40),
     ];
     if (conPrecios) {
         titulos.push("Precio de lista");
-        anchos.push(anchoDe("Precio de lista", items.map((i) => i.precio), 26, 40));
+        anchos.push(anchoDe("Precio de lista", items.map((i) => i.precio), 400, 28, 40));
     }
     const libre = UTIL - anchos.reduce((suma, ancho) => suma + ancho, 0);
-    const idealDetalle = anchoDe("Descripción", items.map((i) => i.detalle), 45, 1e4);
-    const idealMedida = anchoDe("Medida", items.filter((i) => !esLargo(i)).map((i) => i.medida), 26, 1e4);
-    const sobra = libre - idealDetalle - idealMedida;
-    if (sobra >= 0) {
-        anchos[1] = idealDetalle + sobra * 0.5;
-        anchos[2] = idealMedida + sobra * 0.3;
-        anchos[3] += sobra * 0.2;
+    const idealDetalle = anchoDe("Descripción", items.map((i) => i.detalle), 400, 45, 1e4);
+    const idealMedida = anchoDe("Medida", items.filter((i) => !esLargo(i)).map((i) => i.medida), 600, 26, 1e4);
+    if (idealDetalle + idealMedida <= libre) {
+        // La medida toma el ancho del diseño, salvo que alguna de las dos necesite más
+        anchos[3] = Math.max(idealMedida, Math.min(44, libre - idealDetalle));
     } else {
         const raizMedida = Math.sqrt(idealMedida);
         const proporcion = (libre * raizMedida) / (raizMedida + Math.sqrt(idealDetalle));
-        anchos[2] = Math.min(idealMedida, Math.max(26, Math.min(libre - 45, proporcion)));
-        anchos[1] = libre - anchos[2];
+        anchos[3] = Math.min(idealMedida, Math.max(26, Math.min(libre - 45, proporcion)));
     }
+    anchos[2] = libre - anchos[3];
 
-    const esNumerica = (columna) => columna === 0 || columna === 4;
+    const alineacion = (columna) => ["center", "left", "left", "left", "right"][columna];
     autoTable(pdf, {
-        startY: finCabecera + 0.8,
-        margin: { left: MARGEN, right: MARGEN, top: 32, bottom: PIE + 1.5 },
+        startY: 80,
+        margin: { left: MARGEN, right: MARGEN, top: 33, bottom: PIE },
         tableWidth: UTIL,
         head: [titulos],
         body: items.map((item) => [
             item.cantidad,
+            item.codigo || "–",
             ...(esLargo(item)
                 ? [{ content: `${item.detalle}\n${item.medida}`, colSpan: 2 }]
                 : [item.detalle, item.medida || "–"]),
-            item.codigo || "–",
             ...(conPrecios ? [item.precio || "–"] : []),
         ]),
         theme: "plain",
@@ -202,70 +211,64 @@ export function crearPdfPedido({ proveedor: nombre, fecha: fechaIso, despacho, c
             fontStyle: "normal",
             fontSize: 9,
             textColor: TEXTO,
-            cellPadding: { top: 0.95, bottom: 0.95, left: RELLENO, right: RELLENO },
+            cellPadding: { top: 0.92, bottom: 0.92, left: RELLENO, right: RELLENO },
             valign: "top",
             overflow: "linebreak",
-            minCellHeight: 5.5,
         },
         headStyles: {
             font: "Manrope600",
             fontStyle: "normal",
-            fontSize: 9,
-            fillColor: MARINO,
-            textColor: "#FFFFFF",
-            minCellHeight: 7.2,
-            valign: "middle",
+            fontSize: 8.6,
+            textColor: MARINO,
+            cellPadding: { top: 1.6, bottom: 1.8, left: RELLENO, right: RELLENO },
+            lineWidth: { bottom: 0.6 },
+            lineColor: MARINO,
         },
-        bodyStyles: { lineWidth: { bottom: 0.15 }, lineColor: LINEA },
         alternateRowStyles: { fillColor: FRIO },
         columnStyles: Object.fromEntries(
             anchos.map((cellWidth, i) => [
                 i,
                 {
                     cellWidth,
-                    halign: esNumerica(i) ? "right" : "left",
-                    ...(i === 0 && { font: "Manrope600", textColor: MARINO }),
+                    halign: alineacion(i),
+                    ...ESTILO_DE_COLUMNA[i],
                 },
             ])
         ),
         didParseCell: ({ section, column, cell }) => {
-            if (section === "head" && esNumerica(column.index)) cell.styles.halign = "right";
+            if (section === "head") cell.styles.halign = alineacion(column.index);
         },
     });
 
-    // ---------- Cierre: confirma que el pedido termina acá ----------
-    let y = pdf.lastAutoTable.finalY + 6.5;
-    if (y > ALTO - PIE - 0.5) {
-        pdf.addPage();
-        y = 36;
-    }
-    pdf.setDrawColor(AZUL);
-    pdf.setLineWidth(0.45);
-    pdf.lines([[1.5, 0], [0.75, 1.3], [-0.75, 1.3], [-1.5, 0], [-0.75, -1.3]], MARGEN + 1.15, y - 2.5, [1, 1], "S", true);
-    const cantidad = `${items.length} ${items.length === 1 ? "producto" : "productos"}`;
-    escribir(`Fin del pedido: ${cantidad}`, MARGEN + 5.4, y, 600, 9, MARINO);
-
     // ---------- Cabecera de continuación y pie, con el total de páginas ya conocido ----------
     const paginas = pdf.getNumberOfPages();
-    const pie = [EMPRESA, telefono, correo].filter(Boolean).map(imprimible).join("  ·  ");
+    const datosDeContacto = [direccion, telefono, correo].filter(Boolean).map(imprimible);
     for (let pagina = 1; pagina <= paginas; pagina++) {
         pdf.setPage(pagina);
         if (pagina > 1) {
-            dibujarLogo(MARGEN, 10, 38);
-            usar(600, 11);
-            const renglones = pdf.splitTextToSize(`Pedido a ${proveedor}`, 128);
-            const inicio = renglones.length > 1 ? 13.5 : 16.5;
+            dibujarFranja(0, 3);
+            dibujarLogo(MARGEN, 9.5, 42);
+            const { renglones, tamanio } = ajustar(proveedor, 118, 800, 13, 10);
+            const inicio = renglones.length > 1 ? 13.5 : 17;
             renglones.forEach((renglon, i) =>
-                escribir(renglon, DERECHA, inicio + i * 4.6, 600, 11, MARINO, { align: "right" })
+                escribir(renglon, DERECHA, inicio + i * 4.4, 800, tamanio, MARINO, { align: "right" })
             );
-            escribir(fecha, DERECHA, inicio + renglones.length * 4.6 + 0.4, 400, 8.5, GRIS, { align: "right" });
-            filete(26.5, AZUL, 0.7);
+            const resumen = ajustar(`${fecha}  ·  ${imprimible(despacho)}`, 118, 400, 8.6, 7);
+            escribir(resumen.renglones[0], DERECHA, 22, 400, resumen.tamanio, GRIS, { align: "right" });
         }
-        filete(ALTO - PIE + 2, LINEA, 0.2);
-        escribir(pie, MARGEN, ALTO - PIE + 7, 400, 8, GRIS);
-        escribir(`Página ${pagina} de ${paginas}`, DERECHA, ALTO - PIE + 7, 600, 8, MARINO, { align: "right" });
+        // Los datos de contacto se reparten en el espacio que deja el número de página
+        const largo = datosDeContacto.reduce((suma, dato) => suma + medir(dato, 400, 8.2), 0);
+        const tamanioPie = largo > 136 ? (8.2 * 136) / largo : 8.2;
+        const separacion = Math.min(16, (146 - Math.min(largo, 136)) / Math.max(1, datosDeContacto.length - 1));
+        datosDeContacto.reduce((x, dato) => {
+            escribir(dato, x, ALTO - 9, 400, tamanioPie, GRIS);
+            return x + medir(dato, 400, tamanioPie) + separacion;
+        }, MARGEN);
+        escribir(`Página ${pagina} de ${paginas}`, DERECHA, ALTO - 9, 600, 8.2, MARINO, { align: "right" });
+        pdf.setFillColor(MARINO);
+        pdf.rect(0, ALTO - 3, ANCHO, 3, "F");
     }
-    pdf.setProperties({ title: `Pedido a ${proveedor} ${fecha}`, author: EMPRESA, subject: "Pedido a proveedor" });
+    pdf.setProperties({ title: `Pedido a ${proveedor} ${fecha}`, author: EMPRESA });
     pdf.setLanguage("es-AR");
     return pdf.output("arraybuffer");
 }
