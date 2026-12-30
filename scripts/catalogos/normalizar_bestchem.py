@@ -31,16 +31,27 @@ COLUMNAS = {
 IMPORTE = re.compile(r"\d+,\d\d")
 
 
+def tipo_de_sellador(seccion, uso):
+    """Lo que falta en la descripción para que aparezca al buscar “sellador”"""
+    if "SILICONA" in seccion:
+        return "Sellador de silicona "
+    if seccion == "SELLADORES DE POLIURETANO" or uso.startswith("Caucho"):
+        return "Sellador "
+    return ""
+
+
 def numero(texto):
     return Decimal(texto.replace(",", ".").replace("%", ""))
 
 
 def leer_pagina(pagina):
-    celdas = []
+    celdas, secciones = [], []
     for bloque in pagina.get_text("dict")["blocks"]:
         for linea in bloque.get("lines", []):
             for tramo in linea["spans"]:
                 x0, y0, x1, y1 = tramo["bbox"]
+                if x0 < 40 and tramo["size"] > 8.5 and "Bold" in tramo["font"]:
+                    secciones.append((y0, " ".join(tramo["text"].split())))
                 columna = next((c for c, (a, b) in COLUMNAS.items() if a <= (x0 + x1) / 2 < b), None)
                 if columna and tramo["text"].strip():
                     celdas.append(((y0 + y1) / 2, columna, " ".join(tramo["text"].split()), "Bold" in tramo["font"]))
@@ -50,6 +61,8 @@ def leer_pagina(pagina):
         fila = min(filas, key=lambda f: abs(f["y"] - y), default=None)
         if fila and abs(fila["y"] - y) < 14 and (columna != "codigo" or negrita):
             fila[columna].append(texto)
+    for fila in filas:
+        fila["seccion"] = max(s for s in secciones if s[0] < fila["y"])[1]
     return filas
 
 
@@ -72,7 +85,7 @@ def main():
             if codigo in productos:
                 raise SystemExit(f"Código repetido: {codigo}")
             nombre, uso, envase = fila["producto"][0], " ".join(fila["producto"][1:]), " ".join(fila["envase"])
-            descripcion = " - ".join(t for t in (nombre, uso, medida if medida != "–" else "", envase) if t)
+            descripcion = tipo_de_sellador(fila["seccion"], uso) + " - ".join(t for t in (nombre, uso, medida if medida != "–" else "", envase) if t)
             if cantidad != "1":
                 descripcion += f" (x {cantidad} {'docenas' if envase == 'Docena' else 'unid.'})"
             productos[codigo] = (descripcion, float((numero(precio) * args.dolar).quantize(Decimal("0.01"), ROUND_HALF_UP)))
