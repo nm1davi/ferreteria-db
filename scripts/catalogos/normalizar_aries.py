@@ -14,9 +14,8 @@ Si Aries le cambia el nombre a un producto, para que conserve su código se corr
 "Códigos" del control anterior antes de procesar la lista nueva.
 
 El precio va siempre en pesos y sin IVA, calculado desde la lista original y redondeado una sola vez, al final:
-  - TYROLIT: se le resta la bonificación indicada en cada renglón. No hay que volver a cargarla en la aplicación.
+  - Se resta la bonificación indicada en cada renglón. No hay que volver a cargarla en la aplicación.
   - Dólares: se multiplican por la cotización de --dolar. Sin ella quedan sin precio.
-  - Bonificaciones de otras marcas: no se aplican, se avisan en la hoja "Revisar".
 """
 import argparse
 import re
@@ -100,13 +99,6 @@ RUBROS = [
     (r"ELECTRODOS$", "ELECTRODO INDURA", r"^ELECTRODO -", ""),
     (r"ROLLO ALAMBRE MIG", "ALAMBRE MIG INDURA", r"^ALAMBRE", "ROLLO"),
 ]
-
-# Títulos de las páginas con el logo de TYROLIT, la única marca a la que se le aplica la bonificación
-TYROLIT = re.compile(
-    r"DISCOS ULTRAFINOS|DISCOS C\. ?D\.|D\. SENSITIVOS|LINEA ECO-BASIC|OXIDO DE ALUMINIO \(GRIS\)"
-    r"|CARBURO DE SILICIO \(VERDE\)|DISCOS DIAMANTADOS|COPA DIAMANTADAS|CARB\. SILICIO NYLON"
-    r"|ESTANDARD - NYLON PLANOS|DISCOS FLAPS (ECO )?BASIC|CINTAS DE ENMASCARAR TYROLIT"
-)
 
 # Contradicciones del original que un programa no puede detectar solo. Se avisan mientras sigan escritas así.
 NOTAS = {
@@ -231,7 +223,7 @@ def leer_registro(ruta):
 
 
 def precio_neto(r, dolar):
-    """Pesos, sin IVA y con la bonificación de TYROLIT. None si no tiene precio o falta la cotización."""
+    """Pesos, sin IVA y con la bonificación del renglón. None si no tiene precio o falta la cotización."""
     precio = r["precio"]
     if precio is None or (r["moneda"] == "USD" and not dolar):
         return None
@@ -257,10 +249,7 @@ def procesar(renglones, registro, dolar):
         tiene_bonif = isinstance(r["bonif"], (int, float)) and r["bonif"] > 0
         if tiene_bonif and r["bonif"] >= 1:
             raise SystemExit(f"Bonificación inválida en la fila {r['fila']}: {r['bonif']}")
-        es_tyrolit = bool(TYROLIT.match(r["titulo"]))
-        r["bonif_aplicada"] = Decimal(repr(r["bonif"])) if tiene_bonif and es_tyrolit else None
-        if tiene_bonif and not es_tyrolit and r["precio"] is not None:
-            avisar(r, f"Bonificación de {r['bonif']:.0%} sin aplicar: no es TYROLIT")
+        r["bonif_aplicada"] = Decimal(repr(r["bonif"])) if tiene_bonif else None
         if r["precio"] is None:
             avisar(r, "Sin precio en la lista")
         elif re.search(r"S/ ?STOCK", r["nota"], re.I):
@@ -385,7 +374,7 @@ def main():
     for moneda in ("ARS", "USD"):
         propios = [p for p in productos if p["moneda"] == moneda]
         print(f"  {moneda}: {len(propios)}, sin precio en la lista: {sum(p['precio'] is None for p in propios)}")
-    print(f"  Con bonificación TYROLIT aplicada: {sum(bool(p['bonif_aplicada'] and p['precio_final']) for p in productos)}")
+    print(f"  Con bonificación aplicada: {sum(bool(p['bonif_aplicada'] and p['precio_final']) for p in productos)}")
     print(f"  Convertidos de dólares: {sum(p['moneda'] == 'USD' and p['precio_final'] is not None for p in productos)}")
     print(f"  Se importan sin precio: {sum(p['precio_final'] is None for p in productos)}")
     print(f"  Códigos originales: {sum(p['origen'] != 'Interno' for p in productos)}, internos nuevos: {len(nuevos)}")
