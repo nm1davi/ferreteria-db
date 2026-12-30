@@ -8,6 +8,7 @@ Líneas importadas: columna "DTO OFF 10% MENSUAL", que ya está en pesos y con e
 Líneas nacionales: no traen esa columna y se usa "PRECIO LISTA", en pesos y sin descuentos.
 """
 import argparse
+import re
 from pathlib import Path
 
 import openpyxl
@@ -52,6 +53,8 @@ def main():
         if hoja.visibility:
             continue
         for codigo, descripcion, precio in leer(hoja):
+            if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{2,4}", codigo):
+                codigo = codigo.replace("/", "-")  # con barras el importador lo toma por una fecha
             datos = (descripcion, round(precio, 2) if isinstance(precio, float) and precio > 0 else None)
             if productos.setdefault(codigo, datos) != datos:
                 raise SystemExit(f"Código repetido con otros datos: {codigo}")
