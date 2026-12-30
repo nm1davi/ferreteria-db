@@ -4,8 +4,8 @@ Normaliza la lista de MORANO para el importador de "Pedidos a proveedores".
     pip install openpyxl xlrd
     python normalizar_morano.py LISTA.xls --salida CARPETA
 
-El precio es el de la columna "DTO OFF 10% MENSUAL", que ya está en pesos y con ese descuento hecho.
-Las hojas visibles que no tienen esa columna no se incluyen y se avisa cuáles son.
+Líneas importadas: columna "DTO OFF 10% MENSUAL", que ya está en pesos y con ese descuento hecho.
+Líneas nacionales: no traen esa columna y se usa "PRECIO LISTA", en pesos y sin descuentos.
 """
 import argparse
 from pathlib import Path
@@ -14,7 +14,7 @@ import openpyxl
 import xlrd
 from openpyxl.styles import Font
 
-PRECIO = "DTO OFF 10% MENSUAL"
+PRECIOS = ["DTO OFF 10% MENSUAL", "PRECIO LISTA"]  # la primera que tenga la hoja
 
 
 def limpiar(valor):
@@ -22,18 +22,23 @@ def limpiar(valor):
 
 
 def leer(hoja):
-    """Productos [código, descripción, precio] de una hoja, o None si no trae la columna del precio"""
+    """Productos [código, descripción, precio] de una hoja"""
     for n in range(hoja.nrows):
         titulos = [limpiar(v).upper() for v in hoja.row_values(n)]
         if "CODIGO" in titulos and "DESCRIPCION" in titulos:
             break
     else:
         return []
-    if PRECIO not in titulos:
-        return None
-    columnas = [titulos.index(t) for t in ("CODIGO", "DESCRIPCION", PRECIO)]
-    filas = ([hoja.cell_value(r, c) for c in columnas] for r in range(n + 1, hoja.nrows))
-    return [(limpiar(c), limpiar(d), p) for c, d, p in filas if limpiar(c)]
+    titulo = next((t for t in PRECIOS if t in titulos), None)
+    if not titulo:
+        raise SystemExit(f"La hoja {hoja.name} no tiene ninguna columna de precio conocida")
+    columnas = [titulos.index(t) for t in ("CODIGO", "DESCRIPCION", titulo, "MONEDA")]
+    filas = [[hoja.cell_value(r, c) for c in columnas] for r in range(n + 1, hoja.nrows)]
+    filas = [fila for fila in filas if limpiar(fila[0])]
+    if titulo == "PRECIO LISTA" and any(limpiar(moneda) != "$" for *_, moneda in filas):
+        raise SystemExit(f"La hoja {hoja.name} tiene precios de lista en otra moneda")
+    print(f"{hoja.name}: {len(filas)} filas, precio de {titulo}")
+    return [(limpiar(codigo), limpiar(descripcion), precio) for codigo, descripcion, precio, _ in filas]
 
 
 def main():
@@ -46,10 +51,7 @@ def main():
     for hoja in xlrd.open_workbook(args.lista).sheets():
         if hoja.visibility:
             continue
-        filas = leer(hoja)
-        if filas is None:
-            print(f"Sin la columna {PRECIO}, no incluida: {hoja.name}")
-        for codigo, descripcion, precio in filas or []:
+        for codigo, descripcion, precio in leer(hoja):
             datos = (descripcion, round(precio, 2) if isinstance(precio, float) and precio > 0 else None)
             if productos.setdefault(codigo, datos) != datos:
                 raise SystemExit(f"Código repetido con otros datos: {codigo}")
