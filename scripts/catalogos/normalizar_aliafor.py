@@ -43,7 +43,14 @@ def tal_cual(texto):
     return texto
 
 
-CONCRETO = anteponer("DISCOS PARA PAVIMENTOS Y CONCRETO -")
+# Son discos aunque la lista no lo diga, y quien hace el pedido los busca por esa palabra
+DISCO = re.compile(r'(\d[\d.]*" ?TURBO|Láser|Super Turbo|Stone Fire|Turbo|Dekton|Contínuo|Segmentado|Brazing|Granito|Flap|Chaupint)\b')
+
+
+def CONCRETO(texto):
+    return f"{'DISCOS' if texto.startswith('Placa') else 'DISCO'} PARA PAVIMENTOS Y CONCRETO - {texto}"
+
+
 CORONAS = anteponer("CORONAS PARA PERFORACIÓN DIAMANTADA -")
 SECCIONES = {
     "": tal_cual,  # las dos primeras páginas no tienen título
@@ -160,7 +167,10 @@ def main():
             codigo = fila["codigo"][0]
             if not re.search(r"\d", codigo):
                 codigo = codigo.replace(" ", "-")  # con espacios y sin números el importador lo rechaza
-            descripcion = SECCIONES[titulo](" ".join(fila["descripcion"]))
+            texto = " ".join(fila["descripcion"])
+            descripcion = SECCIONES[titulo](texto)
+            if DISCO.match(texto) and "DISCO" not in descripcion.upper():
+                descripcion = SECCIONES[titulo](f"Disco {texto}")
             unidad = fila["unidad"][0]
             if unidad > 1:
                 # Algunas ya la traen escrita: "- 50mm - 10U", "- Pack de 5 unidades"
