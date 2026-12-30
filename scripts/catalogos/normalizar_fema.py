@@ -14,8 +14,9 @@ Cómo trabaja:
      importes que quedan sueltos fuera de la grilla, por la posición de las palabras (T).
   3. descripciones: une el título de la tabla, los datos de cada columna, la marca, la presentación y el
      equipo compatible.
-  4. repetidos: un código con el mismo precio va una sola vez. Si tiene precios distintos no se elige: van
-     los dos, el de repuestos con "-REP" y el de otra página del mismo catálogo con "-ALT".
+  4. repetidos: un código con el mismo precio va una sola vez. Si está en los dos
+     catálogos vale el precio del primero, que es el más nuevo. Si tiene dos precios en el mismo catálogo
+     no se elige: van los dos, el segundo con "-ALT".
 """
 import argparse
 import collections
@@ -528,11 +529,10 @@ def consolidar(A):
         if not grupos: r=mejor([x for x in v if x['n']==v[0]['n']]); filas.append((c,r['d'],None)); continue
         for i,((n,p),w) in enumerate(grupos.items()):
             if i and any(p==q for _,q in list(grupos)[:i]): continue
+            if i and n!=list(grupos)[0][0]: avisos.append((c,'en los dos catálogos')); continue
             r=mejor(w); d=r['d'][:360].strip(' -')
-            if i:
-                rep=n==2 and v[0]['n']==1
-                avisos.append((c,'catálogo y repuestos' if rep else f'páginas del catálogo {n}',list(grupos))); d+=' (precio del catálogo de repuestos)' if rep else f" (otro precio, pág. {r['k']})"
-            filas.append((c if not i else c+('-REP' if n==2 and v[0]['n']==1 else '-ALT'),d,p))
+            if i: avisos.append((c,f'dos precios en el catálogo {n}')); d+=f" (otro precio, pág. {r['k']})"
+            filas.append((c+'-ALT' if i else c,d,p))
     return filas,avisos
 def main():
     global AVANCES
