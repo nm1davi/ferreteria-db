@@ -2,15 +2,15 @@
 Normaliza la lista de precios de BREMEN para el importador de "Pedidos a proveedores".
 
     pip install openpyxl
-    python normalizar_bremen.py LISTA.xlsx --salida CARPETA [--precio "Precio de Venta"]
+    python normalizar_bremen.py LISTA.xlsx --salida CARPETA
 
 Genera dos archivos:
-  BREMEN_normalizado.xlsx  Código | Descripción | Precio de lista | Cantidad por caja. Es el que se importa.
+  BREMEN_normalizado.xlsx  Código | Descripción | Precio de lista. Es el que se importa.
   BREMEN_control.xlsx      Renglones para revisar y precios por cantidad. No se importa.
 
-Los códigos son los originales. El precio se copia de la columna indicada, redondeado a centavos: sin descuentos,
-sin IVA y sin multiplicarlo ni dividirlo por las unidades de la caja.
-La aplicación no tiene un campo para la caja, por eso también se agrega al final de la descripción.
+Los códigos son los originales. El precio es el de la columna "Precio de Lista", redondeado a centavos: sin IVA,
+descuentos ni márgenes, y sin multiplicarlo ni dividirlo por las unidades de la caja.
+Las "Unidades x CAJA" se agregan al final de la descripción, salvo que ya diga cuánto trae la caja.
 Un código repetido es el mismo producto con precio por cantidad: se importa el precio por unidad (Cantidad 1).
 """
 import argparse
@@ -23,11 +23,15 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 
+# "(Caja 5.000 uni)", "(Caja x 10unid)", "CAJA EXPENDEDORA (48 Pzs)"; no "Caja Metal" ni "[10 unid]", que es el pack
+YA_DICE_CAJA = re.compile(r"\bcaja( expendedora)?\s*\(?\s*x?\s*[\d.]+\s*(un|pz)", re.I)
+
+
 def limpiar(valor):
     return re.sub(r"\s+", " ", str(valor if valor is not None else "")).strip()
 
 
-def leer_lista(ruta, columna_precio):
+def leer_lista(ruta):
     hoja = openpyxl.load_workbook(ruta, data_only=True).worksheets[0]
     filas = hoja.iter_rows(values_only=True)
     for n_titulos, titulos in enumerate(filas, 1):
@@ -37,7 +41,7 @@ def leer_lista(ruta, columna_precio):
     else:
         raise SystemExit("No se encontró la fila de títulos")
     try:
-        columnas = [titulos.index(t.upper()) for t in ("Código", "Producto", columna_precio, "Unidades x CAJA", "Cantidad")]
+        columnas = [titulos.index(t.upper()) for t in ("Código", "Producto", "Precio de Lista", "Unidades x CAJA", "Cantidad")]
     except ValueError as error:
         raise SystemExit(f"Falta una columna: {error}")
     renglones = []
@@ -88,7 +92,11 @@ def procesar(renglones):
 
     productos = list(productos.values())
     for p in productos:
-        p["final"] = p["descripcion"] + (f" ({p['caja']} unid. por caja)" if p["caja"] else "")
+        p["final"] = p["descripcion"]
+        if YA_DICE_CAJA.search(p["descripcion"]):
+            avisar(p, "La descripción ya indica la caja: no se agregó la columna")
+        elif p["caja"]:
+            p["final"] += f" ({p['caja']} unid. por caja)"
     return productos, por_cantidad, revisar
 
 
@@ -118,10 +126,9 @@ def main():
     opciones = argparse.ArgumentParser(description="Normaliza la lista de precios de BREMEN")
     opciones.add_argument("lista")
     opciones.add_argument("--salida", default=".")
-    opciones.add_argument("--precio", default="Precio de Venta", help="título de la columna de la que se toma el precio")
     args = opciones.parse_args()
 
-    renglones = leer_lista(args.lista, args.precio)
+    renglones = leer_lista(args.lista)
     productos, por_cantidad, revisar = procesar(renglones)
 
     salida = Path(args.salida)
@@ -130,9 +137,9 @@ def main():
     hoja_con(
         libro,
         "BREMEN",
-        ["Código", "Descripción", "Precio de lista", "Cantidad por caja"],
-        [(p["codigo"], p["final"], p["precio"], p["caja"]) for p in productos],
-        [16, 95, 18, 18],
+        ["Código", "Descripción", "Precio de lista"],
+        [(p["codigo"], p["final"], p["precio"]) for p in productos],
+        [16, 95, 18],
     )
     libro.save(salida / "BREMEN_normalizado.xlsx")
 
@@ -140,16 +147,16 @@ def main():
     hoja_con(
         control,
         "Revisar",
-        ["Motivo", "Fila", "Código", "Descripción", "Precio original", "Caja original"],
+        ["Motivo", "Fila", "Código", "Descripción", "Precio de Lista original", "Unidades x CAJA"],
         sorted(revisar, key=lambda r: r[:2]),
-        [45, 7, 12, 90, 16, 14],
+        [55, 7, 12, 90, 24, 17],
     )
     hoja_con(
         control,
         "Precios por cantidad",
-        ["Código", "Descripción", "Precio por unidad", "Desde cantidad", "Precio por cantidad", "Fila"],
+        ["Código", "Descripción", "Precio de lista por unidad", "Desde cantidad", "Precio de lista por cantidad", "Fila"],
         por_cantidad,
-        [12, 90, 18, 15, 20, 7],
+        [12, 90, 25, 15, 27, 7],
     )
     control.save(salida / "BREMEN_control.xlsx")
 
