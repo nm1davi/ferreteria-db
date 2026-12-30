@@ -5,7 +5,8 @@ Unifica las listas de CÓRDOBA BULONES (general, mechas, electrodos/escaleras/ci
     python normalizar_cordoba_bulones.py LISTA1.xlsx LISTA2.xlsx ... --salida CARPETA
 
 Genera CORDOBA_BULONES_normalizado.xlsx: Código | Descripción | Precio de lista. El precio es el de lista unitario,
-sin IVA ni descuentos. Un código repetido con los mismos datos queda una vez. Si los datos difieren no se importa
+sin IVA ni descuentos. Al final de la descripción va la presentación: unidades por caja fracción en la lista general
+y por set en la de mechas, si la celda tiene valor. La de electrodos, escaleras y cintas no la lleva. Un código repetido con los mismos datos queda una vez. Si los datos difieren no se importa
 ninguno: todos quedan en CORDOBA_BULONES_control.xlsx, que solo se genera en ese caso.
 """
 import argparse
@@ -21,6 +22,8 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 COLUMNAS = ("CODIGO INTERNO", "PRODUCTO", "DESCRIPCION ADICIONAL", "PRECIO DE LISTA UNITARIO")
+
+PRESENTACION = {"UNIDAD CAJA FRACCION": "unid. x caja fracción", "UNIDADES X SET": "unid. x set"}
 
 
 def limpiar(valor):
@@ -50,15 +53,19 @@ def leer(ruta):
                 titulos = [limpiar(c.value).upper() for c in fila]
                 if COLUMNAS[0] in titulos:
                     columnas = [titulos.index(t) for t in COLUMNAS]
+                    i_presentacion = next((titulos.index(t) for t in PRESENTACION if t in titulos), None)
+                    unidad = PRESENTACION[titulos[i_presentacion]] if i_presentacion is not None else ""
                 continue
             codigo, producto, adicional, precio = (fila[i] for i in columnas)
             if not limpiar(codigo.value) and not limpiar(producto.value):
                 continue
+            unidades = limpiar(fila[i_presentacion].value) if unidad else ""
+            sufijo = f"({unidades} {unidad})" if unidades not in ("", "0", "-") else ""
             numero = isinstance(precio.value, (int, float)) and precio.value > 0
             renglones.append(
                 {
                     "codigo": limpiar(codigo.value),
-                    "descripcion": limpiar(f"{limpiar(producto.value)} {medida(adicional)}"),
+                    "descripcion": limpiar(f"{limpiar(producto.value)} {medida(adicional)} {sufijo}"),
                     "precio": float(Decimal(repr(precio.value)).quantize(Decimal("0.01"), ROUND_HALF_UP)) if numero else None,
                     "precio_original": precio.value,
                     "origen": f"{Path(ruta).name} / {hoja.title} / fila {codigo.row}",
