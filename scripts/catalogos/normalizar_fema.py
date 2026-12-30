@@ -385,7 +385,7 @@ def describir(r):
     if n==1 and not conn and et and et[0]=='' and re.match(r'[A-ZÁÉÍÓÚ][a-záéíóú]{4,} .*[a-záéíóú]{4}',limpio(r['pares'][0][1])): conn=True
     r['tt']=sinvoc(r['tt']); r['sub']=sinvoc(r['sub'])
     h=r['tt'] or r['sub'] or r.get('enc','')
-    if (n,k) in FORZADO and FORZADO[n,k]: h='Grampas para engrapadora neumática' if re.search('(?i)grampa',r['tt']+r['sub']) else FORZADO[n,k]
+    if (n,k) in FORZADO and FORZADO[n,k]: h=FORZADO[n,k] if k!=129 else 'Grampas para engrapadora neumática, caja por 5.000' if r['y']>500 else 'Clavos para clavadora neumática, caja por 5.000'
     if n==1 and k==4:
         q=' '.join(v for _,v in r['pares']); z=' '.join(l for l,_ in r['pares']).lower()
         return f"{'Disco Flap' if 'grano' in z else 'Disco de Corte' if 'T41' in q or 'T42' in q else 'Disco de Desbaste'} {s} DUCA {cola}".strip()
