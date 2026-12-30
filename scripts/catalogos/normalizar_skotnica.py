@@ -47,7 +47,9 @@ def main():
 
     productos, repetidos, distintos = {}, [], []
     for codigo, producto, minimo, precio, *_ in leer(args.lista):
-        descripcion = f"{' '.join(producto.split())} (Compra mín.: {minimo} unid.)"
+        # El grupo C09NAC repite las descripciones del C09A con otro precio
+        origen = " NACIONAL" if codigo.startswith("C09NAC") else ""
+        descripcion = f"{' '.join(producto.split())}{origen} (Compra mín.: {minimo} unid.)"
         datos = (descripcion, a_pesos(precio, args.dolar))
         if codigo not in productos:
             productos[codigo] = datos
