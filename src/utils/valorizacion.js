@@ -1,4 +1,4 @@
-import { IVA } from "../constants";
+import { CONDICIONES_INICIALES } from "../constants/ordenes";
 
 /** Hasta tres decimales, sin arrastrar errores de coma flotante */
 export const redondearCantidad = (cantidad) => Math.round(cantidad * 1000) / 1000;
@@ -31,20 +31,32 @@ export function separarCantidad(texto) {
 export const importeLinea = ({ precio, cantidad }) =>
     precio === null ? null : Math.round(precio * redondearCantidad(cantidad));
 
+/** Las condiciones que se copian a cada pedido. Las guardadas antes de poder elegir la alícuota usan la general. */
+export const condicionesDePedido = ({ descuento, ivaIncluido, alicuotaIva = CONDICIONES_INICIALES.alicuotaIva }) => ({
+    descuento,
+    ivaIncluido,
+    alicuotaIva,
+});
+
 /**
  * Valoriza un pedido, en centavos. Los productos sin precio no suman: se informan aparte.
- * El descuento se aplica sobre los precios de lista, que no se modifican.
+ * El descuento se aplica sobre los precios de lista, que no se modifican. Después se suma el IVA o,
+ * si los precios ya lo incluyen, se discrimina el que contienen. Siempre neto + iva = total.
  */
-export function valorizar(lineas, { descuento, ivaIncluido }) {
+export function valorizar(lineas, condiciones) {
+    const { descuento, ivaIncluido, alicuotaIva } = condicionesDePedido(condiciones);
     const importes = lineas.map(importeLinea);
     const subtotal = importes.reduce((suma, importe) => suma + (importe ?? 0), 0);
     const descontado = Math.round((subtotal * descuento) / 100);
-    const iva = ivaIncluido ? 0 : Math.round((subtotal - descontado) * IVA);
+    const conDescuento = subtotal - descontado;
+    const neto = ivaIncluido ? Math.round((conDescuento * 100) / (100 + alicuotaIva)) : conDescuento;
+    const iva = ivaIncluido ? conDescuento - neto : Math.round((neto * alicuotaIva) / 100);
     return {
         subtotal,
         descontado,
+        neto,
         iva,
-        total: subtotal - descontado + iva,
+        total: neto + iva,
         sinPrecio: importes.filter((importe) => importe === null).length,
     };
 }

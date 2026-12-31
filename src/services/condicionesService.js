@@ -12,11 +12,12 @@ export const suscribirCondiciones = (alCambiar, alFallar) =>
 
 export const guardarCondiciones = (
     proveedorId,
-    { descuento, ivaIncluido, presupuestoMinimo, presupuestoMaximo }
+    { descuento, ivaIncluido, alicuotaIva, presupuestoMinimo, presupuestoMaximo }
 ) =>
     setDoc(doc(db, COLECCION_CONDICIONES, proveedorId), {
         descuento,
         ivaIncluido,
+        alicuotaIva,
         presupuestoMinimo,
         presupuestoMaximo,
         actualizadoPor: auth.currentUser.email,

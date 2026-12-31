@@ -1,6 +1,6 @@
 import CampoNumero from "./CampoNumero";
 import { textoPrecio } from "../../utils/preciosLista";
-import { PRESUPUESTO, textoCantidad, ubicarEnPresupuesto } from "../../utils/valorizacion";
+import { condicionesDePedido, PRESUPUESTO, textoCantidad, ubicarEnPresupuesto } from "../../utils/valorizacion";
 
 const sinCentavos = (centavos) => `$ ${Math.round((centavos ?? 0) / 100).toLocaleString("es-AR")}`;
 
@@ -32,9 +32,9 @@ const Presupuesto = ({ total, condiciones }) => {
     );
 };
 
-/** Subtotal, descuento y total, siempre a la vista. Sin `onDescuento` es de solo lectura. */
+/** Subtotal, descuento, IVA y total, siempre a la vista. Sin `onDescuento` es de solo lectura. */
 const ResumenPedido = ({ valores, condiciones, presupuesto, onDescuento, children }) => {
-    const { subtotal, descontado, iva, total, sinPrecio } = valores;
+    const { subtotal, descontado, neto, iva, total, sinPrecio } = valores;
     return (
         <div className="valorizacion" aria-label="Resumen del pedido">
             <div>
@@ -55,19 +55,21 @@ const ResumenPedido = ({ valores, condiciones, presupuesto, onDescuento, childre
                 )}
             </div>
             <div>
-                <small>Descontado</small>
+                <small>Importe descontado</small>
                 <strong>{textoPrecio(descontado)}</strong>
             </div>
-            {!condiciones.ivaIncluido && (
-                <div>
-                    <small>IVA 21 %</small>
-                    <strong>{textoPrecio(iva)}</strong>
-                </div>
-            )}
+            <div>
+                <small>Subtotal neto sin IVA</small>
+                <strong>{textoPrecio(neto)}</strong>
+            </div>
+            <div>
+                <small>IVA {textoCantidad(condicionesDePedido(condiciones).alicuotaIva)} %</small>
+                <strong>{textoPrecio(iva)}</strong>
+            </div>
             <div className="valorizacion__total">
                 <small>
-                    {sinPrecio > 0 ? `Total parcial, ${sinPrecio} sin precio` : "Total"}
-                    {condiciones.ivaIncluido && ", IVA incluido"}
+                    {sinPrecio > 0 ? `Total parcial, ${sinPrecio} sin precio, ` : "Total "}
+                    IVA incluido
                 </small>
                 <strong>{textoPrecio(total)}</strong>
             </div>

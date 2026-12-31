@@ -14,10 +14,13 @@ export const ETIQUETA_ESTADO_ORDEN = Object.freeze({
     [ESTADO_ORDEN.ENVIADO]: "Enviado",
 });
 
+export const ALICUOTAS_IVA = [21, 10.5, 27, 0];
+
 /** Hasta que se configuran. Los valores reales se cargan desde la aplicación, nunca en el código. */
 export const CONDICIONES_INICIALES = Object.freeze({
     descuento: 0,
     ivaIncluido: true,
+    alicuotaIva: ALICUOTAS_IVA[0],
     presupuestoMinimo: null,
     presupuestoMaximo: null,
 });

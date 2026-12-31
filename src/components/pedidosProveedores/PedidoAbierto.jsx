@@ -32,7 +32,7 @@ import { nombreUsuario, textoMomento } from "../../utils/faltantes";
 import { fechaDeOrden } from "../../utils/ordenes";
 import { contar, textoPrecio } from "../../utils/preciosLista";
 import { useCatalogos } from "../../utils/useCatalogos";
-import { textoCantidad, valorizar } from "../../utils/valorizacion";
+import { condicionesDePedido, textoCantidad, valorizar } from "../../utils/valorizacion";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
 const PANEL = { BUSCAR: "buscar", FALTANTES: "faltantes", PEDIDO: "pedido" };
@@ -131,8 +131,7 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
     const difieren =
         editable &&
         configuradas &&
-        (configuradas.descuento !== orden.condiciones.descuento ||
-            configuradas.ivaIncluido !== orden.condiciones.ivaIncluido);
+        JSON.stringify(condicionesDePedido(configuradas)) !== JSON.stringify(condicionesDePedido(orden.condiciones));
     const valores = valorizar(lineas, orden.condiciones);
     // Primero lo que falta resolver
     const ordenadas = [...lineas.filter(({ precio }) => precio === null), ...lineas.filter(({ precio }) => precio !== null)];
@@ -222,6 +221,22 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
         );
     };
 
+    // Las condiciones guardadas desde el pedido valen también para él; su descuento propio solo cambia si se lo tocó
+    const aplicarCondiciones = (nuevas) => {
+        const cambioDescuento = nuevas.descuento !== (configuradas ?? CONDICIONES_INICIALES).descuento;
+        const { descuento } = cambioDescuento ? nuevas : orden.condiciones;
+        return guardar(actualizarCondiciones(orden, { ...nuevas, descuento }));
+    };
+
+    const renderResumen = (onDescuento) => (
+        <ResumenPedido
+            valores={valores}
+            condiciones={orden.condiciones}
+            presupuesto={configuradas ?? CONDICIONES_INICIALES}
+            onDescuento={onDescuento}
+        />
+    );
+
     return (
         <>
             {revisando && lineas.length > 0 ? (
@@ -229,7 +244,9 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                     orden={orden}
                     onVolver={() => onRevisar(false)}
                     onMarcarEnviado={() => setVentana({ tipo: "enviar" })}
-                />
+                >
+                    {renderResumen()}
+                </RevisarPedido>
             ) : (
                 <>
                     <header className="pagina-cabecera">
@@ -315,7 +332,8 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                         <div className="avisos-lista aviso-accion">
                             <span>
                                 Las condiciones de {orden.proveedorNombre} son {textoCantidad(configuradas.descuento)} % de
-                                descuento, {configuradas.ivaIncluido ? "con IVA incluido" : "más IVA"}. Este pedido usa otras.
+                                descuento, {configuradas.ivaIncluido ? "con IVA incluido" : "más IVA"} (
+                                {textoCantidad(condicionesDePedido(configuradas).alicuotaIva)} %). Este pedido usa otras.
                             </span>
                             <button
                                 type="button"
@@ -394,16 +412,11 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                         </section>
                     </div>
 
-                    <ResumenPedido
-                        valores={valores}
-                        condiciones={orden.condiciones}
-                        presupuesto={configuradas ?? CONDICIONES_INICIALES}
-                        onDescuento={
-                            editable
-                                ? (descuento) => guardar(actualizarCondiciones(orden, { ...orden.condiciones, descuento }))
-                                : undefined
-                        }
-                    />
+                    {renderResumen(
+                        editable
+                            ? (descuento) => guardar(actualizarCondiciones(orden, { ...orden.condiciones, descuento }))
+                            : undefined
+                    )}
                 </>
             )}
 
@@ -438,7 +451,12 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
             )}
 
             {ventana?.tipo === "condiciones" && (
-                <ModalCondiciones proveedor={proveedor} condiciones={configuradas} onCerrar={() => setVentana(null)} />
+                <ModalCondiciones
+                    proveedor={proveedor}
+                    condiciones={configuradas}
+                    onGuardar={aplicarCondiciones}
+                    onCerrar={() => setVentana(null)}
+                />
             )}
 
             {ventana?.tipo === "eliminar" && (

@@ -24,7 +24,7 @@ import {
 import { COLECCION_PEDIDOS } from "../constants/pedidos";
 import { formatearFechaIso, hoyArgentina } from "../utils/diasHabiles";
 import { fechaDeOrden } from "../utils/ordenes";
-import { redondearCantidad } from "../utils/valorizacion";
+import { condicionesDePedido, redondearCantidad } from "../utils/valorizacion";
 
 const ordenesRef = () => collection(db, COLECCION_ORDENES);
 const ordenRef = (id) => doc(db, COLECCION_ORDENES, id);
@@ -133,12 +133,11 @@ export const crearOrden = (proveedor) => {
     const ref = doc(ordenesRef());
     return runTransaction(db, async (transaccion) => {
         const condiciones = await transaccion.get(doc(db, COLECCION_CONDICIONES, proveedor.id));
-        const { descuento, ivaIncluido } = condiciones.data() ?? CONDICIONES_INICIALES;
         transaccion.set(ref, {
             proveedorId: proveedor.id,
             proveedorNombre: proveedor.nombre,
             estado: ESTADO_ORDEN.EN_PREPARACION,
-            condiciones: { descuento, ivaIncluido },
+            condiciones: condicionesDePedido(condiciones.data() ?? CONDICIONES_INICIALES),
             despacho: "",
             lineas: {},
             envio: null,
@@ -212,8 +211,8 @@ export const cambiarCantidadEn = (orden, lineaId, diferencia) =>
 
 export const actualizarLinea = (orden, lineaId, campos) => actualizar(orden.id, enLinea(lineaId, campos));
 
-export const actualizarCondiciones = (orden, { descuento, ivaIncluido }) =>
-    actualizar(orden.id, { "condiciones.descuento": descuento, "condiciones.ivaIncluido": ivaIncluido });
+export const actualizarCondiciones = (orden, condiciones) =>
+    actualizar(orden.id, { condiciones: condicionesDePedido(condiciones) });
 
 export const actualizarDespacho = (orden, despacho) => actualizar(orden.id, { despacho });
 

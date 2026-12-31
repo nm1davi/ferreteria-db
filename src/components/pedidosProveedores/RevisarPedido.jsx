@@ -54,8 +54,8 @@ function useArchivos(pedido) {
     return { archivos: listos?.pedido === pedido ? listos?.archivos ?? null : null, fallo };
 }
 
-/** Revisión final: fecha, despacho, vista previa, descarga y envío. */
-const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
+/** Revisión final: fecha, despacho, vista previa, descarga y envío. `children`: el resumen de importes. */
+const RevisarPedido = ({ orden, onVolver, onMarcarEnviado, children }) => {
     const [envios, setEnvios] = useState(null); // null = cargando
     const [falloEnvios, setFalloEnvios] = useState(false);
     const [conPrecios, setConPrecios] = useState(false); // siempre empieza sin precios
@@ -235,9 +235,16 @@ const RevisarPedido = ({ orden, onVolver, onMarcarEnviado }) => {
                 </p>
             </section>
 
+            <div className="revisar__resumen">{children}</div>
+
             {(sinContacto || conPrecios || sinCodigo > 0 || conObservaciones > 0) && (
                 <ul className="avisos-lista">
-                    {conPrecios && <li>Los archivos incluyen los precios de lista, sin tu descuento.</li>}
+                    {conPrecios && (
+                        <li>
+                            Los archivos incluyen los precios de lista, sin tu descuento y{" "}
+                            {orden.condiciones.ivaIncluido ? "con IVA incluido" : "sin IVA"}.
+                        </li>
+                    )}
                     {sinContacto && <li>Faltan datos de contacto de DH para el PDF. Cargalos en “Datos de envío”.</li>}
                     {sinCodigo > 0 && (
                         <li>
