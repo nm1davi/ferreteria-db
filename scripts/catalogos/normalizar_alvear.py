@@ -63,7 +63,7 @@ def leer(ruta):
                         if bolsa not in bolsas:
                             bolsas.append(bolsa)
                 productos.append({"pagina": pagina.number + 1, "codigo": cod[4], "modelo": modelo, "titulo": titulo,
-                                  "medido": "kg" if any(k[4] == "Kg" for k in columnas) else "unid.", "medida": " x ".join(m for m in medidas if m),
+                                  "medido": "kg" if any(k[4] == "Kg" for k in columnas) else "un", "medida": " x ".join(m for m in medidas if m),
                                   "bolsas": bolsas, "unidades": next((u for u in resto[::2] if re.fullmatch(r"\d+", u)), "")})
     return productos
 
@@ -81,13 +81,12 @@ def main():
         if veces[codigo] > 1:
             codigo += "-" + p["modelo"]
             avisos.append(codigo)
-        tornillo = "Tornillo " if p["titulo"].startswith("Alvear") else ""
-        modelo = "" if p["modelo"] in p["titulo"].split() else f" {p['modelo']}"
-        texto = f"{tornillo}{p['titulo']}{modelo} - {p['medida']}"
+        # "Tornillo Hexagonal Vuelo Chico Punta Mecha #12 (5,50mm) x 1" (25,40mm) - 50 un"
+        texto = f"{re.sub('^Alvear ', 'Tornillo ', p['titulo'])} {p['medida']}"
         for unidades, precio in p["bolsas"] or [(p["unidades"], None)]:
             if precio and not unidades:
                 avisos.append(f"{codigo}: precio sin unidades")
-            filas.append((f"{codigo}-{unidades}" if len(p["bolsas"]) > 1 else codigo, texto + (f" ({unidades} {p['medido']})" if unidades else ""), precio))
+            filas.append((f"{codigo}-{unidades}" if len(p["bolsas"]) > 1 else codigo, texto + (f" - {unidades} {p['medido']}" if unidades else ""), precio))
     assert len({f[0] for f in filas}) == len(filas), "hay códigos repetidos"
 
     libro = openpyxl.Workbook()
