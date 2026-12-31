@@ -4,8 +4,8 @@ Normaliza la lista en PDF de BESTCHEM para el importador de "Pedidos a proveedor
     pip install openpyxl pymupdf
     python normalizar_bestchem.py LISTA.pdf --dolar 1655 --salida CARPETA
 
-El precio es "P.U. USD s/IVA" pasado a pesos, sin bonificación. La columna bonificada solo se usa para comprobar que
-los importes de cada fila se leyeron bien.
+El precio es "P.U. USD c/bonif." pasado a pesos: ya trae la bonificación de cada producto, así que no hay que volver a
+cargarla en la aplicación. "P.U. USD s/IVA" solo se usa para comprobar que los importes de cada fila se leyeron bien.
 """
 import argparse
 import re
@@ -88,7 +88,7 @@ def main():
             descripcion = tipo_de_sellador(fila["seccion"], uso) + " - ".join(t for t in (nombre, uso, medida if medida != "–" else "", envase) if t)
             if cantidad != "1":
                 descripcion += f" (x {cantidad} {'docenas' if envase == 'Docena' else 'unid.'})"
-            productos[codigo] = (descripcion, float((numero(precio) * args.dolar).quantize(Decimal("0.01"), ROUND_HALF_UP)))
+            productos[codigo] = (descripcion, float((numero(bonificado) * args.dolar).quantize(Decimal("0.01"), ROUND_HALF_UP)))
             bonificaciones[bonificacion] += 1
 
     libro = openpyxl.Workbook()
