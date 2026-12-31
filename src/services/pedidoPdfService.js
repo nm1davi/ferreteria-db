@@ -4,6 +4,7 @@ import { LOGO, MANROPE } from "../assets/pdf/marcaPedido";
 import { formatearFechaIso } from "../utils/diasHabiles";
 
 const EMPRESA = "DH Ferretería Industrial";
+const WEB = "dhferreteriaindustrial.com.ar";
 
 // Medidas en milímetros
 const ANCHO = 210;
@@ -261,10 +262,12 @@ export function crearPdfPedido({ proveedor: nombre, fecha: fechaIso, despacho, c
         const tamanioPie = largo > 136 ? (8.2 * 136) / largo : 8.2;
         const separacion = Math.min(16, (146 - Math.min(largo, 136)) / Math.max(1, datosDeContacto.length - 1));
         datosDeContacto.reduce((x, dato) => {
-            escribir(dato, x, ALTO - 9, 400, tamanioPie, GRIS);
+            escribir(dato, x, ALTO - 12, 400, tamanioPie, GRIS);
             return x + medir(dato, 400, tamanioPie) + separacion;
         }, MARGEN);
-        escribir(`Página ${pagina} de ${paginas}`, DERECHA, ALTO - 9, 600, 8.2, MARINO, { align: "right" });
+        escribir(WEB, MARGEN, ALTO - 7.4, 600, 8.2, AZUL);
+        pdf.link(MARGEN, ALTO - 10.4, medir(WEB, 600, 8.2), 4, { url: `https://${WEB}` });
+        escribir(`Página ${pagina} de ${paginas}`, DERECHA, ALTO - 7.4, 600, 8.2, MARINO, { align: "right" });
         pdf.setFillColor(MARINO);
         pdf.rect(0, ALTO - 3, ANCHO, 3, "F");
     }
