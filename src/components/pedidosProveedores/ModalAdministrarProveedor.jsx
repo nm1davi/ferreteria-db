@@ -4,6 +4,7 @@ import ModalPagina from "./ModalPagina";
 import { normalizarNombreProveedor } from "../../services/pedidosService";
 import { eliminarProveedor, ocultarProveedor, registrosDe, renombrarProveedor } from "../../services/proveedoresService";
 import { claveDeNombre } from "../../utils/nombres";
+import { contar } from "../../utils/preciosLista";
 import { notificarError, notificarExito } from "../../utils/notificaciones";
 
 const enumerar = (textos) => new Intl.ListFormat("es", { type: "conjunction" }).format(textos);
@@ -54,6 +55,8 @@ const ModalAdministrarProveedor = ({ proveedor, proveedores, conPendientes, onCe
         ejecutar(() => renombrarProveedor(id, nuevo).then(() => true), "Nombre actualizado ✅");
     };
 
+    const descartados = registros?.descartados.length ?? 0;
+
     if (confirmando) {
         return (
             <ModalPagina
@@ -84,7 +87,9 @@ const ModalAdministrarProveedor = ({ proveedor, proveedores, conPendientes, onCe
             >
                 <p className="modal__texto">
                     Se va a eliminar <strong>{proveedor.nombre}</strong>, con sus condiciones si las tiene. También deja de
-                    aparecer en Trazabilidad. No tiene pedidos, faltantes ni listas.
+                    aparecer en Trazabilidad. No tiene pedidos ni listas.
+                    {descartados > 0 &&
+                        ` También se borra del historial: ${contar(descartados, "faltante descartado", "faltantes descartados")}.`}
                 </p>
             </ModalPagina>
         );
@@ -147,7 +152,7 @@ const ModalAdministrarProveedor = ({ proveedor, proveedores, conPendientes, onCe
                 <button
                     type="button"
                     className="btn btn--secundario administrar__eliminar"
-                    disabled={ocupado || registros?.length !== 0}
+                    disabled={ocupado || registros?.impiden.length !== 0}
                     onClick={() => setConfirmando(true)}
                 >
                     <Trash2 size={18} />
@@ -158,9 +163,11 @@ const ModalAdministrarProveedor = ({ proveedor, proveedores, conPendientes, onCe
                         ? "Consultando si tiene registros..."
                         : registros === undefined
                           ? "No se pudo consultar si tiene registros. Revisá la conexión."
-                          : registros.length
-                            ? `No se puede eliminar porque tiene ${enumerar(registros)}.`
-                            : "No tiene registros: se puede eliminar."}
+                          : registros.impiden.length
+                            ? `No se puede eliminar porque tiene ${enumerar(registros.impiden)}.`
+                            : descartados
+                              ? `Se puede eliminar. Solo tiene ${contar(descartados, "faltante descartado", "faltantes descartados")} en el historial.`
+                              : "No tiene registros: se puede eliminar."}
                 </p>
             </div>
         </ModalPagina>
