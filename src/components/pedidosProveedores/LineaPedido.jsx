@@ -2,11 +2,13 @@ import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import CampoNumero from "./CampoNumero";
 import NombreFaltante from "./NombreFaltante";
 import { textoPrecio } from "../../utils/preciosLista";
+import { textoPrecioPor, textoUnidad } from "../../utils/compra";
 import { importeLinea, textoCantidad } from "../../utils/valorizacion";
 
 /** Un producto del pedido. Sin `onCantidad` es de solo lectura (pedido enviado). */
 const LineaPedido = ({ linea, onSumar, onCantidad, onEditar, onQuitar }) => {
-    const { descripcion, precio, cantidad, unidad, observaciones, faltantes } = linea;
+    const { descripcion, precio, cantidad, compra, observaciones, faltantes } = linea;
+    const unidad = textoUnidad(linea);
     const nombre = descripcion.split("\n")[0];
 
     return (
@@ -14,7 +16,7 @@ const LineaPedido = ({ linea, onSumar, onCantidad, onEditar, onQuitar }) => {
             <div className="linea__datos">
                 <NombreFaltante {...linea} />
                 <small>
-                    {precio === null ? "" : `${textoPrecio(precio)} c/u`}
+                    {precio === null ? "" : `${textoPrecio(precio)} ${compra ? `por ${textoPrecioPor(compra)}` : "c/u"}`}
                     {faltantes.length > 0 && `${precio === null ? "" : " · "}Faltante`}
                 </small>
                 {observaciones && <p>{observaciones}</p>}

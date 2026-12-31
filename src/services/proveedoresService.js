@@ -13,7 +13,7 @@ import {
 import { db } from "../lib/firebase";
 import { COLECCION_CATALOGOS } from "../constants/catalogos";
 import { COLECCION_FALTANTES, ESTADO_FALTANTE } from "../constants/faltantes";
-import { COLECCION_CONDICIONES, COLECCION_ORDENES, ESTADO_ORDEN } from "../constants/ordenes";
+import { COLECCION_CONDICIONES, COLECCION_MODALIDADES, COLECCION_ORDENES, ESTADO_ORDEN } from "../constants/ordenes";
 import { COLECCION_PEDIDOS, COLECCION_PROVEEDORES } from "../constants/pedidos";
 import { normalizarNombreProveedor } from "./pedidosService";
 
@@ -95,6 +95,7 @@ export async function eliminarProveedor(proveedorId) {
         [...descartados, ...vacios].forEach((ref) => transaccion.delete(ref));
         transaccion.delete(proveedorRef(proveedorId));
         transaccion.delete(doc(db, COLECCION_CONDICIONES, proveedorId));
+        transaccion.delete(doc(db, COLECCION_MODALIDADES, proveedorId));
         return true;
     });
 }

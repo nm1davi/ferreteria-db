@@ -1,3 +1,4 @@
+import { textoPrecioPor, textoUnidad } from "./compra";
 import { formatearFechaIso } from "./diasHabiles";
 import { fechaIsoDeOrden } from "./ordenes";
 import { textoPrecio } from "./preciosLista";
@@ -14,16 +15,22 @@ export function prepararPedido(orden, { contacto, conPrecios }) {
         despacho: orden.despacho || "Sin indicar",
         contacto,
         conPrecios,
-        items: [...orden.lineas].reverse().map(({ cantidad, unidad, familia, descripcion, codigo, precio }) => ({
-            cantidad: `${textoCantidad(cantidad)}${unidad ? ` ${unidad}` : ""}`,
-            cantidadNumero: cantidad,
-            unidad: unidad || "",
-            detalle: familia || descripcion,
-            medida: familia ? descripcion : "",
-            codigo: codigo ?? "",
-            precio: conPrecios && precio !== null ? textoPrecio(precio) : "",
-            precioNumero: conPrecios && precio !== null ? precio / 100 : null,
-        })),
+        items: [...orden.lineas].reverse().map((linea) => {
+            const { cantidad, familia, descripcion, codigo, precio, compra } = linea;
+            const unidad = textoUnidad(linea);
+            const precioPor = conPrecios && precio !== null ? textoPrecioPor(compra) : "";
+            return {
+                cantidad: `${textoCantidad(cantidad)}${unidad ? ` ${unidad}` : ""}`,
+                cantidadNumero: cantidad,
+                unidad,
+                detalle: familia || descripcion,
+                medida: familia ? descripcion : "",
+                codigo: codigo ?? "",
+                precio: conPrecios && precio !== null ? `${textoPrecio(precio)}${precioPor && ` / ${precioPor}`}` : "",
+                precioPor,
+                precioNumero: conPrecios && precio !== null ? precio / 100 : null,
+            };
+        }),
     };
 }
 

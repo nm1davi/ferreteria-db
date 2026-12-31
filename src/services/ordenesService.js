@@ -23,7 +23,8 @@ import {
 } from "../constants/ordenes";
 import { COLECCION_PEDIDOS } from "../constants/pedidos";
 import { formatearFechaIso, hoyArgentina } from "../utils/diasHabiles";
-import { fechaDeOrden } from "../utils/ordenes";
+import { mismaCompra } from "../utils/compra";
+import { fechaDeOrden, idDeProducto } from "../utils/ordenes";
 import { condicionesDePedido, redondearCantidad } from "../utils/valorizacion";
 
 const ordenesRef = () => collection(db, COLECCION_ORDENES);
@@ -155,9 +156,6 @@ export const crearOrden = (proveedor) => {
 // Líneas (guardado automático)
 // ==============================
 
-// Un código puede traer cualquier signo: se escribe con su número para no confundir "A-1" con "A/1"
-const idDeProducto = ({ catalogoId, codigo }) =>
-    `${catalogoId}_${codigo.replace(/[^\w.]/g, (signo) => `_${signo.charCodeAt(0)}_`)}`.replace(/\W/g, "_");
 const idNuevo = () => doc(ordenesRef()).id;
 
 /** { cantidad: 2 } → { "lineas.ID.cantidad": 2 } */
@@ -176,8 +174,8 @@ const datosDeProducto = ({ catalogoId, marca, codigo, familia, descripcion, prec
     precio: precio ?? null,
 });
 
-/** Un toque sobre un producto del catálogo: suma uno a su línea o la crea. */
-export function sumarProducto(orden, producto) {
+/** Un toque sobre un producto del catálogo: suma uno a su línea o la crea, con la modalidad de compra recordada. */
+export function sumarProducto(orden, producto, compra = null) {
     const id = idDeProducto(producto);
     if (orden.lineas.some((linea) => linea.id === id)) return cambiarCantidadEn(orden, id, 1);
     return actualizar(
@@ -186,6 +184,7 @@ export function sumarProducto(orden, producto) {
             ...datosDeProducto(producto),
             cantidad: increment(1), // dos toques seguidos suman dos
             unidad: "",
+            compra,
             observaciones: "",
             precioManual: false,
             faltantes: [],
@@ -230,8 +229,8 @@ async function leerOrden(transaccion, id, estado) {
     return snap.data();
 }
 
-/** Pasa un faltante al pedido. Si el producto ya estaba con la misma unidad, suma la cantidad. */
-export const incorporarFaltante = (orden, faltante, producto, { cantidad, unidad, observaciones, precio }) =>
+/** Pasa un faltante al pedido. Si el producto ya estaba con la misma unidad y modalidad, suma la cantidad. */
+export const incorporarFaltante = (orden, faltante, producto, { cantidad, unidad, compra = null, observaciones, precio }) =>
     runTransaction(db, async (transaccion) => {
         const { lineas } = await leerOrden(transaccion, orden.id, ESTADO_ORDEN.EN_PREPARACION);
         const actual = (await transaccion.get(faltanteRef(faltante.id))).data();
@@ -241,7 +240,7 @@ export const incorporarFaltante = (orden, faltante, producto, { cantidad, unidad
 
         const base = producto.codigo ? idDeProducto(producto) : `faltante_${faltante.id}`;
         const existente = lineas[base];
-        const suma = existente?.descripcion && existente.unidad === unidad;
+        const suma = existente?.descripcion && existente.unidad === unidad && mismaCompra(existente.compra, compra);
         const cambios = suma
             ? enLinea(base, {
                   cantidad: redondearCantidad(existente.cantidad + cantidad),
@@ -252,6 +251,7 @@ export const incorporarFaltante = (orden, faltante, producto, { cantidad, unidad
                   ...datosDeProducto({ ...producto, precio }),
                   cantidad,
                   unidad,
+                  compra,
                   observaciones,
                   precioManual: precio !== null && precio !== producto.precio,
                   faltantes: [faltante.id],

@@ -10,7 +10,7 @@ import { separarCantidad } from "../../utils/valorizacion";
 import { notificarError } from "../../utils/notificaciones";
 
 /** Faltantes del proveedor que todavía no están en un pedido. Se revisan de a uno antes de sumarlos. */
-const FaltantesDelPedido = ({ orden, faltantes, indice }) => {
+const FaltantesDelPedido = ({ orden, faltantes, indice, recordadaDe }) => {
     const [elegidoId, setElegidoId] = useState(null);
     const [vinculado, setVinculado] = useState(null); // producto del catálogo elegido para uno anotado a mano
     const [buscando, setBuscando] = useState(false);
@@ -71,6 +71,7 @@ const FaltantesDelPedido = ({ orden, faltantes, indice }) => {
                 producto={producto}
                 precioLista={producto.precio}
                 inicial={{ ...separarCantidad(elegido.cantidad), observaciones: elegido.observaciones }}
+                recordada={recordadaDe(producto)}
                 textoGuardar="Incorporar"
                 onGuardar={incorporar}
                 onCancelar={() => elegir(null)}

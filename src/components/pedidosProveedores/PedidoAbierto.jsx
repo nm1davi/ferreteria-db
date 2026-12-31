@@ -27,9 +27,10 @@ import {
     sumarProducto,
     suscribirOrden,
 } from "../../services/ordenesService";
+import { recordarModalidad, suscribirModalidades } from "../../services/modalidadesService";
 import { prepararIndice } from "../../utils/buscarProductos";
 import { nombreUsuario, textoMomento } from "../../utils/faltantes";
-import { fechaDeOrden } from "../../utils/ordenes";
+import { fechaDeOrden, idDeProducto } from "../../utils/ordenes";
 import { contar, textoPrecio } from "../../utils/preciosLista";
 import { useCatalogos } from "../../utils/useCatalogos";
 import { condicionesDePedido, textoCantidad, valorizar } from "../../utils/valorizacion";
@@ -49,6 +50,7 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
     const [pendientes, setPendientes] = useState([]);
     const [panel, setPanel] = useState(PANEL.BUSCAR);
     const [aMano, setAMano] = useState(null); // texto del producto que se agrega a mano
+    const [modalidades, setModalidades] = useState({}); // ID del producto → modalidad de compra recordada
     const [ventana, setVentana] = useState(null); // { tipo: "linea", linea } | { tipo: "enviar" | "reabrir" | "condiciones" | "eliminar" }
     const [ocupado, setOcupado] = useState(false);
 
@@ -79,6 +81,13 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
 
     const proveedorId = orden?.proveedorId;
     const { cargados } = useCatalogos(proveedorId);
+    useEffect(() => {
+        if (!proveedorId) return;
+        return suscribirModalidades(proveedorId, setModalidades, (error) =>
+            console.error("Error al cargar las modalidades de compra:", error)
+        );
+    }, [proveedorId]);
+    const recordadaDe = (producto) => (producto.codigo && modalidades[idDeProducto(producto)]) || null;
     const indice = useMemo(() => prepararIndice(cargados ?? []), [cargados]);
     const precios = useMemo(
         () =>
@@ -182,7 +191,7 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
 
     const renderCarga = () => {
         if (panel === PANEL.FALTANTES) {
-            return <FaltantesDelPedido orden={orden} faltantes={faltantes} indice={indice} />;
+            return <FaltantesDelPedido orden={orden} faltantes={faltantes} indice={indice} recordadaDe={recordadaDe} />;
         }
         if (aMano !== null) {
             return (
@@ -203,7 +212,7 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                 indice={indice}
                 cantidades={cantidades}
                 anotados={anotados}
-                onElegir={(producto) => guardar(sumarProducto(orden, producto))}
+                onElegir={(producto) => guardar(sumarProducto(orden, producto, recordadaDe(producto)))}
             >
                 {(texto) =>
                     (TIENE_TEXTO.test(texto) || !indice.length) && (
@@ -426,6 +435,8 @@ const PedidoAbierto = ({ ordenId, condiciones, revisando, onRevisar, onVolver })
                         producto={ventana.linea}
                         precioLista={ventana.linea.codigo && !ventana.linea.precioManual ? ventana.linea.precio : null}
                         inicial={ventana.linea}
+                        recordada={recordadaDe(ventana.linea)}
+                        onRecordar={(compra) => guardar(recordarModalidad(proveedorId, ventana.linea, compra))}
                         textoGuardar="Guardar"
                         onGuardar={(datos) => {
                             const precioManual =

@@ -168,18 +168,25 @@ export function crearPdfPedido({ proveedor: nombre, fecha: fechaIso, despacho, c
 
     const titulos = ["Cant.", "Código", "Descripción", "Medida"];
     const anchos = [
-        anchoDe("Cant.", items.map((i) => i.cantidad), 800, 17, 34),
+        anchoDe("Cant.", items.map((i) => i.cantidad), 800, 17, 44),
         anchoDe("Código", items.map((i) => i.codigo), 600, 31, 44),
         0,
         0,
     ];
     if (conPrecios) {
         titulos.push("Precio de lista");
-        anchos.push(anchoDe("Precio de lista", items.map((i) => i.precio), 400, 28, 40));
+        anchos.push(anchoDe("Precio de lista", items.map((i) => i.precio), 400, 28, 46));
     }
-    const libre = UTIL - anchos.reduce((suma, ancho) => suma + ancho, 0);
+    let libre = UTIL - anchos.reduce((suma, ancho) => suma + ancho, 0);
     const idealDetalle = anchoDe("Descripción", items.map((i) => i.detalle), 400, 45, 1e4);
-    const idealMedida = anchoDe("Medida", items.filter((i) => !esLargo(i)).map((i) => i.medida), 600, 26, 1e4);
+    const hayMedidas = items.some(({ medida }) => medida);
+    const idealMedida = anchoDe("Medida", items.filter((i) => !esLargo(i)).map((i) => i.medida), 600, hayMedidas ? 26 : 16, 1e4);
+    if (idealDetalle + idealMedida > libre) {
+        // Falta lugar: el código cede lo que no usa
+        const justo = anchoDe("Código", items.map((i) => i.codigo), 600, 18, 44);
+        libre += anchos[1] - justo;
+        anchos[1] = justo;
+    }
     if (idealDetalle + idealMedida <= libre) {
         // La medida toma el ancho del diseño, salvo que alguna de las dos necesite más
         anchos[3] = Math.max(idealMedida, Math.min(44, libre - idealDetalle));

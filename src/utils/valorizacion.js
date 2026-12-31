@@ -1,4 +1,4 @@
-import { CONDICIONES_INICIALES } from "../constants/ordenes";
+import { CONDICIONES_INICIALES, PRECIO_POR } from "../constants/ordenes";
 
 /** Hasta tres decimales, sin arrastrar errores de coma flotante */
 export const redondearCantidad = (cantidad) => Math.round(cantidad * 1000) / 1000;
@@ -27,9 +27,12 @@ export function separarCantidad(texto) {
     return partes ? { cantidad: leerNumero(partes[1]), unidad: partes[2] ?? "" } : { cantidad: null, unidad: "" };
 }
 
-/** Importe de lista en centavos; null si el producto no tiene precio */
-export const importeLinea = ({ precio, cantidad }) =>
-    precio === null ? null : Math.round(precio * redondearCantidad(cantidad));
+/** Importe de lista en centavos; null si no tiene precio. Con precio por medida, cuenta lo que trae cada presentación. */
+export function importeLinea({ precio, cantidad, compra }) {
+    if (precio === null) return null;
+    const contenido = compra?.precioPor === PRECIO_POR.MEDIDA ? compra.contenido : 1;
+    return Math.round(precio * Number((redondearCantidad(cantidad) * contenido).toFixed(6)));
+}
 
 /** Las condiciones que se copian a cada pedido. Las guardadas antes de poder elegir la alícuota usan la general. */
 export const condicionesDePedido = ({ descuento, ivaIncluido, alicuotaIva = CONDICIONES_INICIALES.alicuotaIva }) => ({

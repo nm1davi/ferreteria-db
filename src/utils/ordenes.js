@@ -27,3 +27,7 @@ export function agruparPorMes(ordenes) {
         });
     return [...meses.values()];
 }
+
+/** Identifica un producto del catálogo. Los signos del código se escriben con su número: "A-1" no es "A/1". */
+export const idDeProducto = ({ catalogoId, codigo }) =>
+    `${catalogoId}_${codigo.replace(/[^\w.]/g, (signo) => `_${signo.charCodeAt(0)}_`)}`.replace(/\W/g, "_");

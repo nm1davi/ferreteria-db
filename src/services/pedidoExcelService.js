@@ -61,7 +61,7 @@ export function crearExcelPedido({ proveedor, fecha, despacho, conPrecios, items
     const agregarFila = (celdas, atributos = "") => {
         const n = filas.length + 1;
         filas.push(
-            `<row r="${n}"${atributos}>${celdas.map(([valor, estilo], i) => celda("ABCDE"[i], n, valor, estilo)).join("")}</row>`
+            `<row r="${n}"${atributos}>${celdas.map(([valor, estilo], i) => celda("ABCDEF"[i], n, valor, estilo)).join("")}</row>`
         );
     };
 
@@ -78,21 +78,31 @@ export function crearExcelPedido({ proveedor, fecha, despacho, conPrecios, items
         [despacho, ESTILO.DATO],
     ]);
     agregarFila([]);
-    const titulos = ["Cant.", "Detalle", "Medida", "Código", ...(conPrecios ? ["Precio de lista"] : [])];
+    const conBase = items.some(({ precioPor }) => precioPor); // algún precio es por caja, por kg...
+    const titulos = [
+        "Cant.",
+        "Detalle",
+        "Medida",
+        "Código",
+        ...(conPrecios ? ["Precio de lista"] : []),
+        ...(conBase ? ["Precio por"] : []),
+    ];
     agregarFila(titulos.map((titulo) => [titulo, ESTILO.TITULO]), ' ht="20" customHeight="1"');
     const filaTitulos = filas.length;
-    items.forEach(({ cantidad, unidad, cantidadNumero, detalle, medida, codigo, precioNumero }) =>
+    items.forEach(({ cantidad, unidad, cantidadNumero, detalle, medida, codigo, precioNumero, precioPor }) =>
         agregarFila([
             [unidad ? cantidad : cantidadNumero, ESTILO.CANTIDAD],
             [detalle, ESTILO.TEXTO],
             [medida, ESTILO.TEXTO],
             [codigo, ESTILO.TEXTO],
             ...(conPrecios ? [[precioNumero, ESTILO.PRECIO]] : []),
+            ...(conBase ? [[precioPor, ESTILO.TEXTO]] : []),
         ])
     );
 
-    const anchos = [12, 48, 28, 20, ...(conPrecios ? [17] : [])];
-    const ultima = "ABCDE"[anchos.length - 1];
+    const conModalidad = items.filter(({ unidad }) => unidad).map(({ cantidad }) => cantidad.length + 2);
+    const anchos = [Math.min(34, Math.max(12, ...conModalidad)), 48, 28, 20, ...(conPrecios ? [17] : []), ...(conBase ? [14] : [])];
+    const ultima = "ABCDEF"[anchos.length - 1];
     const hoja = `${XML}<worksheet xmlns="${MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${ultima}${
         filas.length
     }"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${filaTitulos}" topLeftCell="A${
