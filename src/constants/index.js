@@ -1,3 +1,5 @@
+import { entorno } from "../config/entorno";
+
 // ==============================
 // Firestore
 // ==============================
@@ -32,8 +34,8 @@ export const IVA = 0.21;
 // Recargos aplicables al precio de lista
 export const INDICES_PRECIO = [0, 0.1, 0.15, 0.2];
 
-// El QR de firma siempre apunta a producción (se escanea desde el celular)
-export const URL_APP_PRODUCCION = "https://ferreteria-db.vercel.app";
+// El QR de firma apunta a producción; en las versiones de prueba, a esa misma versión
+export const URL_APP_PRODUCCION = entorno.urlApp;
 
 // ==============================
 // WhatsApp

@@ -56,24 +56,25 @@ src/
 ├── pages/          una pantalla por ruta (clientes, cuentasCorrientes, facturas, WhatsApp)
 ├── components/     layout (menú lateral), common (UI reutilizable) y componentes por módulo
 ├── services/       acceso a Firestore y generación de PDFs (las pantallas no tocan Firestore directo)
+├── config/         detección y aislamiento del entorno (desarrollo, pruebas, producción)
 ├── constants/      colecciones, estados de retiro, IVA, índices
 ├── utils/          formato de moneda y fechas, archivos, notificaciones
 ├── styles/         tokens, base, componentes, layout y pantallas
 └── assets/pdf/     fuentes y logos embebidos para los PDFs
-scripts/            carga inicial de empresas (firebase-admin)
+scripts/            carga inicial de empresas (firebase-admin) y entorno de pruebas
+firebase/           reglas ficticias para los emuladores
 ```
 
 ## Correr en local
 
 ```bash
 npm install
-cp .env.example .env   # completar con la config web del proyecto de Firebase
-npm start              # http://localhost:3000
+npm run pruebas        # http://localhost:3000, con emuladores y datos ficticios
 ```
 
-> El `.env` apunta al proyecto real de Firebase: lo que se cargue en local queda en la base de producción.
+En local la app nunca usa la base real. Requisitos, usuario ficticio y configuración de Vercel: [`docs/entorno-de-pruebas.md`](docs/entorno-de-pruebas.md).
 
-Carga inicial de empresas (requiere `serviceAccountKey.json` en la raíz, nunca se sube al repo):
+Carga inicial de empresas (**escribe en la base real**; requiere `serviceAccountKey.json` en la raíz, nunca se sube al repo):
 
 ```bash
 npm run seed:cuentas-corrientes
@@ -81,4 +82,4 @@ npm run seed:cuentas-corrientes
 
 ## Deploy
 
-Cada push a `main` despliega en Vercel. Las variables `REACT_APP_FIREBASE_*` se configuran en el proyecto de Vercel (las mismas de `.env.example`).
+Cada push a `main` despliega en Vercel. Las variables `REACT_APP_FIREBASE_*` se configuran en el proyecto de Vercel, separadas para Production y Preview. Una Preview sin base de pruebas no se compila.

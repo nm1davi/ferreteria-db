@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { FileStack, LayoutDashboard, LogOut, MessageCircle, Truck, UserPlus, Users, Wallet } from "lucide-react";
+import { ClipboardList, FileStack, LayoutDashboard, LogOut, MessageCircle, Truck, UserPlus, Users, Wallet } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import { logoutUser } from "../../services/authService";
 import IndicadorSeguimiento from "../pedidos/IndicadorSeguimiento";
@@ -20,6 +20,7 @@ const GRUPOS_MENU = [
         titulo: "Operaciones",
         enlaces: [
             { to: "/cuentas-corrientes", texto: "Cuentas corrientes", Icono: Wallet, conContador: true },
+            { to: "/pedidos-proveedores", texto: "Pedidos a proveedores", Icono: ClipboardList },
             { to: "/trazabilidad-pedidos", texto: "Trazabilidad de pedidos", Icono: Truck, Indicador: IndicadorSeguimiento },
             { to: "/generar-facturas", texto: "Facturas PDF", Icono: FileStack },
             { to: "/enviar-mensaje", texto: "WhatsApp", Icono: MessageCircle },
